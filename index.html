@@ -74,6 +74,11 @@
   .countdown b{font-size:20px;font-variant-numeric:tabular-nums}
   .tbar{height:6px;border-radius:99px;background:#efe3d2;margin-top:6px;overflow:hidden}
   .tbar i{display:block;height:100%;width:100%;background:var(--red);transition:width 1s linear}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .chip{border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:14px;padding:8px 14px;cursor:pointer;font:600 14px Poppins,sans-serif;text-align:left;min-width:150px}
+  .chip small{display:block;font-weight:400;opacity:.85}
+  .chip.on{background:var(--gold);color:var(--red-d);border-color:var(--gold)}
+  .chip:disabled{cursor:not-allowed;opacity:.6}
   .hint{margin-top:12px;font-size:13px;opacity:.7;text-align:center}
 
   #adminView{flex-direction:column;align-items:center;padding:20px 16px 120px}
@@ -146,7 +151,7 @@
     </div>
     <div class="pane on" id="l-emp">
       <h2>Ho ho ho!</h2>
-      <p class="muted" style="margin-top:0">Enter your employee ID to spin the wheel. You get <b>one spin</b> and can see the result for 5 minutes. After that your login closes.</p>
+      <p class="muted" style="margin-top:0">Enter your employee ID to spin the wheel. You get <b>one spin per team</b> and can see each result for 1 minute. After that your login closes.</p>
       <form id="empForm">
         <label class="f" for="empId">Employee ID</label>
         <input type="text" id="empId" autocomplete="off" placeholder="e.g. EMP1024" required>
@@ -171,7 +176,8 @@
 <!-- ============ EMPLOYEE ============ -->
 <section class="view" id="empView">
   <h1 class="evt">Secret Santa 2026</h1>
-  <div class="hello">Hi <b id="empName"></b>! <span id="empTeam"></span><br><span id="helloSub"></span></div>
+  <div class="hello">Hi <b id="empName"></b>!<br><span id="helloSub"></span></div>
+  <div class="chips" id="teamChips"></div>
   <div class="stage">
     <svg class="pointer" id="pointer" viewBox="0 0 62 78">
       <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#d99a2b"/></linearGradient></defs>
@@ -183,8 +189,9 @@
   </div>
   <div class="result" id="resultBox">You're Secret Santa for<div class="name" id="resultName"></div>
     <span class="muted">Shh… keep it a secret! 🤫 Note it down: you won't be able to log in again.</span>
-    <span class="countdown">This closes in <b id="countdown">5:00</b></span><div class="tbar"><i id="tbar"></i></div></div>
-  <div class="hint" id="empHint">Only colleagues from your team are on your wheel, and never yourself.</div>
+    <span class="countdown">This closes in <b id="countdown">1:00</b></span><div class="tbar"><i id="tbar"></i></div>
+    <button class="btn red" id="nextBtn" style="margin-top:10px;display:none"></button></div>
+  <div class="hint" id="empHint">Only colleagues from this team are on the wheel, and never yourself.</div>
 </section>
 
 <!-- ============ ADMIN ============ -->
@@ -246,7 +253,7 @@
       <div class="note" id="importNoTeam">Choose a team in the <b>Team</b> box at the top first. Participants are always added to one team.</div>
       <div id="importBox">
         <p style="margin-top:0">Adding to team: <b id="importTeam"></b></p>
-        <p class="muted">One person per line: <b>Employee ID</b> then <b>Name</b>, separated by a comma or tab. You can paste two columns straight from Excel. Existing IDs in this team get their name updated. IDs that belong to another team are skipped.</p>
+        <p class="muted">One person per line: <b>Employee ID</b> then <b>Name</b>, separated by a comma or tab. You can paste two columns straight from Excel. Someone who is already in one other team is added here as their second team (2 teams maximum per person). People already in 2 other teams are skipped. Names of people who are also in another team can only be changed by the super admin.</p>
         <textarea id="importIn" placeholder="EMP1001, Aarav Sharma&#10;EMP1002, Priya Nair&#10;EMP1003	John Smith"></textarea>
         <div class="row">
           <button class="btn" id="importBtn">💾 Save participants</button>
@@ -307,7 +314,8 @@
     <div class="reveal" id="reveal">
       <div class="lbl">You're Secret Santa for</div>
       <div class="name" id="winName"></div>
-      <p class="muted">Keep it secret, keep it merry! 🤫<br>You can see this name for <b>5 minutes</b>, then your login closes.</p>
+      <div class="muted" id="winTeam" style="margin-top:-4px"></div>
+      <p class="muted">Keep it secret, keep it merry! 🤫<br>You can see this name for <b>1 minute</b>, then your login closes.</p>
       <button class="btn" id="okBtn">🎄 Got it!</button>
     </div>
   </div>
@@ -398,7 +406,13 @@
   /* =====================================================
      EMPLOYEE
      ===================================================== */
-  let me = null, deadline = 0, cdT;
+  // me = { emp_id, name, teams: [{ team_id, team_name, has_spun, drawn_name, seconds_left, deadline }] }
+  // Someone can be in up to 2 teams: one spin per team, each result visible for 1 minute.
+  let me = null, cur = null, cdT;
+  const curT = () => me && me.teams.find(t => t.team_id === cur);
+  const leftOf = t => t.has_spun ? Math.max(0, Math.round((t.deadline - Date.now()) / 1000)) : null;
+  const fmtLeft = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+
   $('empForm').onsubmit = async e => {
     e.preventDefault(); const btn = e.submitter; $('empErr').textContent = ''; busy(btn, true);
     try { await enterEmployee($('empId').value); } catch (err) { $('empErr').textContent = err.message; }
@@ -406,39 +420,70 @@
   };
   async function enterEmployee(id) {
     me = await rpc('emp_login', { p_emp_id: id });
+    me.teams = (me.teams || []).map(t => Object.assign(t, { deadline: t.has_spun ? Date.now() + (t.seconds_left || 0) * 1000 : 0 }));
     store.set('santa.emp', me.emp_id);
     $('empName').textContent = me.name;
-    $('empTeam').textContent = me.team_name ? `(${me.team_name})` : '';
     show('empView');
-    if (me.has_spun) startCountdown(me.seconds_left);
-    await loadWheel();
-    paintEmpState();
+    const first = me.teams.find(t => !t.has_spun) || me.teams.find(t => leftOf(t) > 0) || me.teams[0];
+    clearInterval(cdT); cdT = setInterval(tickTimers, 1000);
+    await selectTeam(first.team_id);
   }
-  async function loadWheel() {
-    try { list = await rpc('wheel_names', { p_emp_id: me.emp_id }) || []; } catch (e) { list = []; }
-    buildWheel();
+  async function selectTeam(id) {
+    if (spinning) return;
+    cur = id; list = []; if (me.teams.length > 1) $('teamChips').style.minHeight = '58px';
+    const t = curT();
+    if (!t.has_spun || leftOf(t) > 0) {
+      try { list = await rpc('wheel_names', { p_emp_id: me.emp_id, p_team_id: id }) || []; } catch (e) { list = []; }
+    }
+    buildWheel(); paintEmpState();
+  }
+  function paintChips() {
+    const box = $('teamChips'); box.innerHTML = '';
+    if (me.teams.length < 2) return;
+    me.teams.forEach(t => {
+      const left = leftOf(t);
+      const status = !t.has_spun ? '🎡 Spin waiting' : left > 0 ? `🎁 Showing result · ${fmtLeft(left)}` : '✅ Done';
+      box.append(el('button', { class: 'chip' + (t.team_id === cur ? ' on' : ''), disabled: spinning,
+        onclick: () => selectTeam(t.team_id) }, t.team_name, el('small', {}, status)));
+    });
   }
   function paintEmpState() {
-    const done = me.has_spun;
+    const t = curT(); if (!t) return;
+    const done = t.has_spun, left = leftOf(t), multi = me.teams.length > 1;
     $('spinBtn').disabled = done;
     $('spinBtn').innerHTML = done ? 'DONE<small>one spin each</small>' : 'SPIN<small>press space</small>';
-    $('helloSub').textContent = done ? 'You have already had your spin 🎁' : "Spin the wheel to find out who you're gifting 🎁";
-    $('resultBox').classList.toggle('on', done && !!me.drawn_name);
-    $('resultName').textContent = me.drawn_name || '';
+    $('helloSub').textContent = multi
+      ? (done ? `Your ${t.team_name} spin is done 🎁` : `You're in ${me.teams.length} teams, so you get one spin in each. Now spinning for: ${t.team_name} 🎁`)
+      : (done ? 'You have already had your spin 🎁' : `Spin the wheel to find out who you're gifting in ${t.team_name} 🎁`);
+    const showing = done && left > 0 && !!t.drawn_name;
+    const changed = $('resultBox').classList.contains('on') !== showing;
+    $('resultBox').classList.toggle('on', showing);
+    if (changed) sizeWheel();
+    $('resultName').textContent = showing ? t.drawn_name : '';
+    if (showing) { $('countdown').textContent = fmtLeft(left); $('tbar').style.width = Math.min(100, left / 60 * 100) + '%'; }
+    const next = me.teams.find(x => !x.has_spun && x.team_id !== cur);
+    $('nextBtn').style.display = showing && next ? '' : 'none';
+    if (next) { $('nextBtn').textContent = `🎡 Now spin for ${next.team_name}`; $('nextBtn').onclick = () => selectTeam(next.team_id); }
     $('empHint').style.display = done ? 'none' : '';
+    paintChips();
   }
-  function startCountdown(secs) {
-    deadline = Date.now() + Math.max(0, secs || 0) * 1000;
-    clearInterval(cdT); paintCountdown(); cdT = setInterval(paintCountdown, 1000);
-  }
-  function paintCountdown() {
-    const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
-    $('countdown').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-    $('tbar').style.width = Math.min(100, left / 300 * 100) + '%';
-    if (left <= 0) {
+  // Every second: update the countdowns. When a result's minute is up it is
+  // hidden; when every spin is done and every minute is up, log out.
+  function tickTimers() {
+    if (!me) return;
+    for (const t of me.teams) if (t.has_spun && leftOf(t) <= 0) t.drawn_name = null;
+    const allDone = me.teams.every(t => t.has_spun && leftOf(t) <= 0);
+    if (allDone && !spinning) {
       clearInterval(cdT); $('winModal').classList.remove('show');
-      logout().then(() => { $('empErr').textContent = 'Your 5 minutes are up, so your login is now closed. Happy gifting! 🎁'; });
+      logout().then(() => { $('empErr').textContent = 'Your 1 minute is up, so your login is now closed. Happy gifting! 🎁'; });
+      return;
     }
+    const t = curT();
+    if (t && t.has_spun && leftOf(t) <= 0 && !spinning && !$('winModal').classList.contains('show')) {
+      const next = me.teams.find(x => !x.has_spun);
+      if (next) { toast(`Time's up for ${t.team_name}. Now spin for ${next.team_name}! 🎡`); selectTeam(next.team_id); return; }
+    }
+    paintEmpState();
   }
 
   /* ---------- Wheel ---------- */
@@ -447,7 +492,9 @@
   let off = document.createElement('canvas'), list = [], rot = 0, spinning = false, S = 0, dpr = 1;
 
   function sizeWheel() {
-    const css = Math.max(260, Math.min(innerWidth - 32, innerHeight - 250, 660));
+    // leave room for the team buttons and the result box when they are showing
+    const reserve = 250 + (me && me.teams.length > 1 ? 70 : 0) + ($('resultBox').classList.contains('on') ? 230 : 0);
+    const css = Math.max(240, Math.min(innerWidth - 32, innerHeight - reserve, 660));
     dpr = Math.min(devicePixelRatio || 1, 2);
     wheel.style.width = wheel.style.height = css + 'px';
     wheel.width = wheel.height = S = Math.round(css * dpr);
@@ -507,12 +554,13 @@
   // The wheel starts turning at once; the database picks the name; then the
   // wheel slows down and stops exactly on it.
   function spin() {
-    if (spinning || !me || me.has_spun || document.querySelector('.modal.show')) return;
+    const team = curT();
+    if (spinning || !team || team.has_spun || document.querySelector('.modal.show')) return;
     if (ac() && actx.state === 'suspended') actx.resume();
-    spinning = true; $('spinBtn').disabled = true;
+    spinning = true; $('spinBtn').disabled = true; paintChips();
     let v = 0, result = null, err = null, decel = null;
     const VMAX = .018, t0 = performance.now(); let last = t0;
-    rpc('emp_spin', { p_emp_id: me.emp_id }).then(d => result = d, e => err = e);
+    rpc('emp_spin', { p_emp_id: me.emp_id, p_team_id: team.team_id }).then(d => result = d, e => err = e);
     function step(now) {
       const dt = Math.min(50, now - last); last = now;
       if (!decel) {
@@ -525,9 +573,10 @@
       rot = decel.start + decel.delta * (1 - Math.pow(1 - p, 3)); tickCheck();
       if (p < 1) return requestAnimationFrame(step);
       rot = mod(rot, TAU); spinning = false;
-      me.has_spun = true; me.drawn_name = result.drawn_name;
-      startCountdown(result.seconds_left ?? 300);
-      reveal(result.drawn_name);
+      team.has_spun = true; team.drawn_name = result.drawn_name;
+      team.deadline = Date.now() + (result.seconds_left ?? 60) * 1000;
+      reveal(result.drawn_name, me.teams.length > 1 ? `in ${team.team_name}` : '');
+      paintEmpState();
     }
     requestAnimationFrame(step);
   }
@@ -540,8 +589,8 @@
     const delta = base + TAU * Math.max(1, Math.round((wanted - base) / TAU));
     return { start: rot, delta, dur: 3 * delta / v, t0: now };
   }
-  function reveal(name) {
-    $('winName').textContent = name;
+  function reveal(name, teamLine) {
+    $('winName').textContent = name; $('winTeam').textContent = teamLine || '';
     const gift = $('gift'), rev = $('reveal'); gift.className = 'gift'; rev.className = 'reveal';
     $('winModal').classList.add('show');
     requestAnimationFrame(() => gift.classList.add('shake'));
@@ -636,26 +685,27 @@
   }
   // ----- Pairs table with reset / remove -----
   const selected = new Set();
+  const key = p => p.team_id + '|' + p.emp_id;
   function renderPairs(allView) {
     const pb = $('pairsBody'); pb.innerHTML = '';
     const pairs = pairList();
-    for (const id of [...selected]) if (!pairs.some(p => p.emp_id === id)) selected.delete(id);
+    for (const k of [...selected]) if (!pairs.some(p => key(p) === k)) selected.delete(k);
     if (!pairs.length) pb.append(el('tr', {}, el('td', { colSpan: 8, class: 'muted' }, 'No spins yet.')));
     pairs.forEach((p, i) => {
-      const box = el('input', { type: 'checkbox', checked: selected.has(p.emp_id) });
-      const tr = el('tr', { class: selected.has(p.emp_id) ? 'sel' : '' },
+      const box = el('input', { type: 'checkbox', checked: selected.has(key(p)) });
+      const tr = el('tr', { class: selected.has(key(p)) ? 'sel' : '' },
         el('td', {}, box), cell(i + 1), allView ? cell(p.team_name) : null,
-        cell(p.name, p.emp_id), el('td', { class: 'arrow' }, '→'), cell(p.drawn_name, p.drawn_emp_id),
+        cell(p.name, p.emp_id + (p.also_in ? ` · also in ${p.also_in}` : '')), el('td', { class: 'arrow' }, '→'), cell(p.drawn_name, p.drawn_emp_id),
         el('td', { class: 'when hide-sm' }, fmtTime(p.spun_at)),
         el('td', { style: 'white-space:nowrap' },
           el('button', { title: `${p.name} can spin again; ${p.drawn_name} goes back on the wheel`,
-            onclick: () => adminAction('admin_reset_one', { p_emp_id: p.emp_id },
+            onclick: () => adminAction('admin_reset_one', { p_emp_id: p.emp_id, p_team_id: p.team_id },
               `Reset this pair?\n\n${p.name} → ${p.drawn_name}\n\n${p.name} will be able to log in and spin again, and ${p.drawn_name} goes back on the wheel.`) }, '↩ Reset'),
-          el('button', { class: 'del', title: `Delete ${p.name} from the Secret Santa`,
-            onclick: () => adminAction('admin_delete', { p_emp_id: p.emp_id },
-              `Remove ${p.name} (${p.emp_id}) from the Secret Santa completely?\n\n${p.drawn_name} goes back on the wheel.` +
+          el('button', { class: 'del', title: `Remove ${p.name} from ${p.team_name}`,
+            onclick: () => adminAction('admin_delete', { p_emp_id: p.emp_id, p_team_id: p.team_id },
+              `Remove ${p.name} (${p.emp_id}) from ${p.team_name}?\n\n${p.drawn_name} goes back on the wheel.` + (p.also_in ? ` ${p.name} stays in ${p.also_in}.` : '') +
               (p.drawn_by_name ? ` ${p.drawn_by_name}, who drew ${p.name}, will get their spin back.` : '')) }, '🗑 Remove')));
-      box.onchange = () => { box.checked ? selected.add(p.emp_id) : selected.delete(p.emp_id); tr.className = box.checked ? 'sel' : ''; paintSel(); };
+      box.onchange = () => { box.checked ? selected.add(key(p)) : selected.delete(key(p)); tr.className = box.checked ? 'sel' : ''; paintSel(); };
       pb.append(tr);
     });
     paintSel();
@@ -667,14 +717,14 @@
     $('selAll').checked = n > 0 && n === total; $('selAll').indeterminate = n > 0 && n < total;
   }
   $('selAll').onchange = () => {
-    selected.clear(); if ($('selAll').checked) pairList().forEach(p => selected.add(p.emp_id));
+    selected.clear(); if ($('selAll').checked) pairList().forEach(p => selected.add(key(p)));
     renderPairs(isSuper() && !curTeam);
   };
   $('resetSel').onclick = async () => {
     const ids = [...selected]; if (!ids.length) return;
     if (!confirm(`Reset ${ids.length} pair(s)? Those people can spin again and their drawn names go back on the wheel.`)) return;
     try {
-      const n = await rpc('admin_reset_many', { p_token: A.token, p_emp_ids: ids });
+      const n = await rpc('admin_reset_many', { p_token: A.token, p_items: ids.map(k => { const [team_id, emp_id] = k.split('|'); return { team_id: Number(team_id), emp_id }; }) });
       selected.clear(); await refresh(true); toast(`Reset ${n} pair(s) ✅`);
     } catch (e) { toast(e.message); }
   };
@@ -689,15 +739,15 @@
     rows.forEach(p => {
       const viewing = p.has_spun && p.seconds_left > 0;
       const pill = el('span', { class: 'pill ' + (!p.has_spun ? 'n' : viewing ? 'y' : 'c') },
-        !p.has_spun ? 'Waiting' : viewing ? `Viewing · ${Math.ceil(p.seconds_left / 60)} min left` : 'Done · login closed');
+        !p.has_spun ? 'Waiting' : viewing ? `Viewing · ${p.seconds_left}s left` : 'Done · login closed');
       const act = el('td', { style: 'white-space:nowrap' });
       if (p.has_spun) {
-        act.append(el('button', { title: 'Lets this person spin again', onclick: () => adminAction('admin_reset_one', { p_emp_id: p.emp_id }, `Let ${p.name} spin again? ${p.drawn_name} goes back on the wheel.`) }, '↩ Reset spin'));
-        if (!viewing) act.append(el('button', { title: 'They can log in and see the same name for 5 more minutes', onclick: () => adminAction('admin_reopen', { p_emp_id: p.emp_id }, `Re-open ${p.name}'s login for 5 minutes? They will see the same name again.`) }, '👁 Re-open 5 min'));
+        act.append(el('button', { title: 'Lets this person spin again in this team', onclick: () => adminAction('admin_reset_one', { p_emp_id: p.emp_id, p_team_id: p.team_id }, `Let ${p.name} spin again in ${p.team_name}? ${p.drawn_name} goes back on the wheel.`) }, '↩ Reset spin'));
+        if (!viewing) act.append(el('button', { title: 'They can log in and see the same name for 1 more minute', onclick: () => adminAction('admin_reopen', { p_emp_id: p.emp_id, p_team_id: p.team_id }, `Re-open ${p.name}'s ${p.team_name} result for 1 minute? They will see the same name again.`) }, '👁 Re-open 1 min'));
       }
-      act.append(el('button', { class: 'del', title: 'Delete', onclick: () => adminAction('admin_delete', { p_emp_id: p.emp_id },
-        `Delete ${p.name} (${p.emp_id})?` + (p.drawn_by_name ? ` ${p.drawn_by_name} drew them and will get their spin back.` : '')) }, '🗑'));
-      body.append(el('tr', {}, cell(p.emp_id), cell(p.name), allView ? cell(p.team_name) : null, el('td', {}, pill),
+      act.append(el('button', { class: 'del', title: `Remove from ${p.team_name}`, onclick: () => adminAction('admin_delete', { p_emp_id: p.emp_id, p_team_id: p.team_id },
+        `Remove ${p.name} (${p.emp_id}) from ${p.team_name}?` + (p.also_in ? ` They stay in ${p.also_in}.` : '') + (p.drawn_by_name ? ` ${p.drawn_by_name} drew them and will get their spin back.` : '')) }, '🗑'));
+      body.append(el('tr', {}, cell(p.emp_id), cell(p.name, p.also_in ? `also in ${p.also_in}` : null), allView ? cell(p.team_name) : null, el('td', {}, pill),
         cell(p.drawn_name), cell(p.drawn_by_name, null, 'hide-sm'), act));
     });
   }
@@ -761,7 +811,7 @@
       const r = await rpc('admin_upsert', { p_token: A.token, p_team_id: curTeam, p_rows: rows });
       $('importIn').value = ''; $('importCount').textContent = '0 rows ready';
       await refresh(true);
-      toast(`Saved ${r.saved} participants 🎄` + (r.skipped.length ? ` · Skipped ${r.skipped.length} ID(s) that belong to another team: ${r.skipped.slice(0, 8).join(', ')}${r.skipped.length > 8 ? '…' : ''}` : ''));
+      toast(`Saved ${r.saved} participants (${r.added} new to this team) 🎄` + (r.skipped.length ? ` · Skipped ${r.skipped.length} already in 2 other teams: ${r.skipped.slice(0, 8).join(', ')}${r.skipped.length > 8 ? '…' : ''}` : ''));
     } catch (err) { toast(err.message); }
     busy(e.target, false);
   };
@@ -841,7 +891,7 @@
     document.querySelector('[data-tab="l-emp"]').click();
     show('loginView');
   }
-  $('logoutBtn').onclick = () => { if (!me || !me.has_spun || confirm("Log out? You won't be able to log in again to see this name.")) logout(); };
+  $('logoutBtn').onclick = () => { if (!me || !me.teams.some(t => leftOf(t) > 0) || confirm("Log out? You won't be able to log in again to see this name.")) logout(); };
 
   (async () => {
     const t = store.get('santa.admin'), emp = store.get('santa.emp');
