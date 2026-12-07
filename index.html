@@ -9,56 +9,52 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-  /* ====== CONFIG — paste your Supabase project details here ======
-     Supabase Dashboard → Project Settings → API (or "API Keys"):
-       - Project URL
-       - anon / publishable key  (this key is meant to be public; never use the service_role/secret key) */
-  const SUPABASE_URL = 'https://YOUR-PROJECT-ID.supabase.co';
-  const SUPABASE_ANON_KEY = 'YOUR-ANON-OR-PUBLISHABLE-KEY';
+  /* ====== CONFIG ======
+     Supabase Project URL and anon (public) key. The anon key is meant to be
+     public; never put the service_role / secret key here. */
+  const SUPABASE_URL = 'https://qszpiualicypwcgtqpra.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzenBpdWFsaWN5cHdjZ3RxcHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NzA4NTksImV4cCI6MjExMjI0Njg1OX0.V5C2bdOvc28QxuIjHOqxSna9Kx-Q7GWa-mMrgx_4wfQ';
   const EVENT_TITLE = 'Secret Santa 2026';
 </script>
 <style>
   :root{--red:#c8102e;--red-d:#7a0a1c;--green:#0f6b3e;--green-d:#0a4128;--gold:#f2c14e;--gold-d:#b8862b;--cream:#fdf6ec;--ink:#2b1a12;--muted:#7a5a4a;--line:#e0cdb5}
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%}
-  body{font-family:Poppins,system-ui,sans-serif;color:var(--cream);
-    background:radial-gradient(ellipse at 50% 0%,#1d3a5f 0%,#0b1a2e 55%,#050c17 100%) fixed;min-height:100vh;overflow-x:hidden}
+  body{font-family:Poppins,system-ui,sans-serif;color:var(--cream);background:radial-gradient(ellipse at 50% 0%,#1d3a5f 0%,#0b1a2e 55%,#050c17 100%) fixed;min-height:100vh;overflow-x:hidden}
   #snowbg{position:fixed;inset:0;pointer-events:none;z-index:0}
   #fx{position:fixed;inset:0;pointer-events:none;z-index:70}
   .hills{position:fixed;left:0;right:0;bottom:0;height:90px;z-index:1;pointer-events:none;opacity:.9;
     background:radial-gradient(ellipse 60% 100% at 15% 100%,#e9f1fb 60%,transparent 61%),radial-gradient(ellipse 55% 90% at 75% 100%,#dfe9f6 60%,transparent 61%),radial-gradient(ellipse 40% 70% at 45% 100%,#f4f8fd 60%,transparent 61%)}
-  .view{position:relative;z-index:2;display:none}
-  .view.on{display:flex}
-  h1{font-family:'Mountains of Christmas',Georgia,serif;font-size:clamp(34px,5vw,58px);margin:0;line-height:1.05;color:var(--gold);
-     text-shadow:0 2px 0 var(--red-d),0 0 24px rgba(242,193,78,.35);text-align:center}
+  .view{position:relative;z-index:2;display:none}.view.on{display:flex}
+  h1{font-family:'Mountains of Christmas',Georgia,serif;font-size:clamp(34px,5vw,58px);margin:0;line-height:1.05;color:var(--gold);text-shadow:0 2px 0 var(--red-d),0 0 24px rgba(242,193,78,.35);text-align:center}
+  h3{margin:18px 0 6px;font-size:16px}
   .corner{position:fixed;top:14px;right:14px;z-index:10;display:flex;gap:8px}
-  .icon-btn{height:42px;min-width:42px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);
-    color:#fff;font:600 14px Poppins,sans-serif;cursor:pointer;backdrop-filter:blur(4px)}
+  .icon-btn{height:42px;min-width:42px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:600 14px Poppins,sans-serif;cursor:pointer;backdrop-filter:blur(4px)}
   .icon-btn:hover{background:rgba(255,255,255,.2)}
-
   .card{background:var(--cream);color:var(--ink);border-radius:20px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.5);border:6px solid var(--red);position:relative}
   .card h2{font-family:'Mountains of Christmas',Georgia,serif;font-size:32px;margin:0 0 10px;color:var(--red)}
-  input[type=text],input[type=password],textarea,input[type=search]{width:100%;font:15px Poppins,sans-serif;border:2px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;color:var(--ink)}
-  input:focus,textarea:focus{outline:none;border-color:var(--green)}
+  input[type=text],input[type=password],input[type=search],textarea,select{width:100%;font:15px Poppins,sans-serif;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+  select{cursor:pointer}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--green)}
   textarea{height:220px;resize:vertical;line-height:1.5}
   label.f{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
-  .btn{border:none;border-radius:12px;padding:11px 16px;cursor:pointer;font:600 14px Poppins,sans-serif;background:var(--green);color:#fff}
-  .btn:disabled{opacity:.6;cursor:wait}
+  .btn{border:none;border-radius:12px;padding:10px 16px;cursor:pointer;font:600 14px Poppins,sans-serif;background:var(--green);color:#fff;white-space:nowrap}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
   .btn.red{background:var(--red)}.btn.ghost{background:#efe3d2;color:#5a3a2a}.btn.gold{background:var(--gold);color:#5a1a00}
   .btn.block{width:100%;margin-top:14px;font-size:16px;padding:13px}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
   .muted{font-size:13px;color:var(--muted)}
   .err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px;font-weight:600}
+  .note{background:#fff3cd;color:#5a3a00;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
   .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
   .tabs button{border:none;border-radius:99px;padding:8px 14px;cursor:pointer;font:600 14px Poppins,sans-serif;background:#efe3d2;color:#5a3a2a}
   .tabs button.on{background:var(--green);color:#fff}
   .pane{display:none}.pane.on{display:block}
 
-  /* Login */
   #loginView{min-height:100vh;align-items:center;justify-content:center;flex-direction:column;padding:20px;gap:18px}
   #loginView .card{width:min(420px,100%)}
 
-  /* Employee */
   #empView{flex-direction:column;align-items:center;min-height:100vh;padding:14px 16px 40px}
   .hello{margin-top:6px;font-size:16px;text-align:center}.hello b{color:var(--gold)}
   .stage{position:relative;margin-top:14px}
@@ -66,26 +62,27 @@
   .pointer{position:absolute;left:50%;top:-18px;transform:translateX(-50%);width:62px;height:78px;z-index:3;transform-origin:50% 22%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
   .pointer.tick{animation:tick .12s ease-out}
   @keyframes tick{40%{transform:translateX(-50%) rotate(-14deg)}}
-  .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;border:none;cursor:pointer;
-    font:800 clamp(14px,2.2vw,22px) Poppins,sans-serif;letter-spacing:1px;color:var(--red-d);
-    background:radial-gradient(circle at 35% 30%,#fff6d8 0%,var(--gold) 45%,var(--gold-d) 100%);
-    box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 0 10px var(--red),0 8px 22px rgba(0,0,0,.5);transition:transform .15s}
+  .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;border:none;cursor:pointer;font:800 clamp(14px,2.2vw,22px) Poppins,sans-serif;letter-spacing:1px;color:var(--red-d);
+    background:radial-gradient(circle at 35% 30%,#fff6d8 0%,var(--gold) 45%,var(--gold-d) 100%);box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 0 10px var(--red),0 8px 22px rgba(0,0,0,.5);transition:transform .15s}
   .hub:hover:not(:disabled){transform:translate(-50%,-50%) scale(1.05)}
   .hub:disabled{cursor:default;filter:saturate(.6)}
   .hub small{display:block;font-size:.45em;letter-spacing:.5px;font-weight:600;opacity:.8}
-  .result{margin-top:16px;background:rgba(253,246,236,.95);color:var(--ink);border-radius:16px;padding:12px 22px;text-align:center;border:3px solid var(--gold);display:none}
+  .result{margin-top:16px;background:rgba(253,246,236,.95);color:var(--ink);border-radius:16px;padding:12px 22px;text-align:center;border:3px solid var(--gold);display:none;max-width:520px}
   .result.on{display:block}
   .result .name{font-family:'Mountains of Christmas',Georgia,serif;font-size:34px;color:var(--green)}
   .countdown{display:block;margin-top:8px;font-weight:600;color:var(--red-d)}
   .countdown b{font-size:20px;font-variant-numeric:tabular-nums}
   .tbar{height:6px;border-radius:99px;background:#efe3d2;margin-top:6px;overflow:hidden}
-  .tbar i{display:block;height:100%;background:var(--red);transition:width 1s linear}
-  .pill.c{background:#e4e4e4;color:#555}
+  .tbar i{display:block;height:100%;width:100%;background:var(--red);transition:width 1s linear}
   .hint{margin-top:12px;font-size:13px;opacity:.7;text-align:center}
 
-  /* Admin */
   #adminView{flex-direction:column;align-items:center;padding:20px 16px 120px}
-  #adminView .card{width:min(1000px,100%);margin-top:16px}
+  #adminView .card{width:min(1080px,100%);margin-top:16px}
+  .topbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+  .who{font-size:14px;color:var(--muted)}.who b{color:var(--ink)}
+  .role{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--red);color:#fff;margin-left:4px}
+  .role.admin{background:var(--green)}
+  .teampick{display:flex;gap:8px;align-items:center}.teampick select{width:auto;min-width:200px;padding:8px 10px}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
   .stat{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
   .stat b{display:block;font-size:28px;color:var(--green)}.stat span{font-size:13px;color:var(--muted)}
@@ -93,17 +90,17 @@
   .prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--red) 0 10px,#fff 10px 20px);transition:width .6s}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{text-align:left;padding:9px 8px;border-bottom:1px dashed var(--line);vertical-align:middle}
-  th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);position:sticky;top:0;background:var(--cream)}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);position:sticky;top:0;background:var(--cream);z-index:1}
+  td select{padding:6px 8px;font-size:13px;width:auto;min-width:120px}
   .tbl{max-height:55vh;overflow:auto;border:2px solid var(--line);border-radius:12px;background:var(--cream)}
-  .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
-  .pill.y{background:#d8f0e2;color:var(--green-d)}.pill.n{background:#f6e4c8;color:#7a4a10}
-  .arrow{color:var(--red);font-weight:800;padding:0 6px}
-  td button{border:none;background:#efe3d2;border-radius:8px;padding:5px 9px;cursor:pointer;font-size:12px;margin-right:4px}
+  .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+  .pill.y{background:#d8f0e2;color:var(--green-d)}.pill.n{background:#f6e4c8;color:#7a4a10}.pill.c{background:#e4e4e4;color:#555}
+  .arrow{color:var(--red);font-weight:800}
+  td button{border:none;background:#efe3d2;border-radius:8px;padding:5px 9px;cursor:pointer;font-size:12px;margin:2px 4px 2px 0}
   td button.del{background:#f7d4d4;color:var(--red-d)}
+  td button.save{background:var(--green);color:#fff}
   .danger{margin-top:18px;padding:12px;border:2px dashed #e7a3a3;border-radius:12px}
-  .code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px 6px}
 
-  /* Winner modal */
   .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(3,8,16,.72);backdrop-filter:blur(3px);padding:16px}
   .modal.show{display:flex}
   .modal .card{text-align:center;background:linear-gradient(#fffaf2,#fdf0dc);overflow:hidden;width:min(560px,100%)}
@@ -117,9 +114,11 @@
   .reveal{transform:scale(0);transition:transform .6s cubic-bezier(.2,1.6,.4,1)}.reveal.on{transform:scale(1)}
   .reveal .lbl{font-size:14px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
   .reveal .name{font-family:'Mountains of Christmas',Georgia,serif;font-size:clamp(40px,8vw,64px);color:var(--green);line-height:1.1;margin:4px 0 8px;word-break:break-word}
-  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(140px);background:#fff;color:var(--ink);padding:10px 18px;border-radius:99px;font-weight:600;z-index:80;transition:transform .35s;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(160px);background:#fff;color:var(--ink);padding:10px 18px;border-radius:16px;font-weight:600;z-index:80;transition:transform .35s;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center}
   .toast.show{transform:translateX(-50%) translateY(0)}
-  .setup{background:#fff3cd;color:#5a3a00;border-radius:12px;padding:12px;font-size:14px;margin-bottom:12px;display:none}
+  .super-only{display:none}
+  body.is-super .super-only{display:revert}
+  body.is-super .teampick.super-only{display:flex}
   @media (max-width:640px){.hide-sm{display:none}}
 </style>
 </head>
@@ -136,14 +135,14 @@
 <section class="view on" id="loginView">
   <h1 class="evt">Secret Santa 2026</h1>
   <div class="card">
-    <div class="setup" id="setupMsg">⚙️ This page isn't connected to Supabase yet. Open <b>index.html</b> and fill in <span class="code">SUPABASE_URL</span> and <span class="code">SUPABASE_ANON_KEY</span> at the top.</div>
+    <div class="note" id="setupMsg" style="display:none">⚙️ This page isn't connected to Supabase yet. Fill in SUPABASE_URL and SUPABASE_ANON_KEY at the top of index.html.</div>
     <div class="tabs">
       <button data-tab="l-emp" class="on">🎅 Employee</button>
       <button data-tab="l-admin">🔐 Admin</button>
     </div>
     <div class="pane on" id="l-emp">
       <h2>Ho ho ho!</h2>
-      <p class="muted" style="margin-top:0">Enter your employee ID to spin the wheel. You get <b>one spin</b>, and you can see the result for 5 minutes. After that your login closes.</p>
+      <p class="muted" style="margin-top:0">Enter your employee ID to spin the wheel. You get <b>one spin</b> and can see the result for 5 minutes. After that your login closes.</p>
       <form id="empForm">
         <label class="f" for="empId">Employee ID</label>
         <input type="text" id="empId" autocomplete="off" placeholder="e.g. EMP1024" required>
@@ -168,7 +167,7 @@
 <!-- ============ EMPLOYEE ============ -->
 <section class="view" id="empView">
   <h1 class="evt">Secret Santa 2026</h1>
-  <div class="hello">Hi <b id="empName"></b>! <span id="helloSub">Spin the wheel to find out who you're gifting 🎁</span></div>
+  <div class="hello">Hi <b id="empName"></b>! <span id="empTeam"></span><br><span id="helloSub"></span></div>
   <div class="stage">
     <svg class="pointer" id="pointer" viewBox="0 0 62 78">
       <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#d99a2b"/></linearGradient></defs>
@@ -178,16 +177,22 @@
     <canvas id="wheel"></canvas>
     <button class="hub" id="spinBtn">SPIN<small>press space</small></button>
   </div>
-  <div class="result" id="resultBox">You're Secret Santa for<div class="name" id="resultName"></div><span class="muted">Shh… keep it a secret! 🤫 Write it down: you won't be able to log in again.</span><span class="countdown">This closes in <b id="countdown">5:00</b></span><div class="tbar"><i id="tbar"></i></div></div>
-  <div class="hint" id="empHint">Your own name is never on your wheel.</div>
+  <div class="result" id="resultBox">You're Secret Santa for<div class="name" id="resultName"></div>
+    <span class="muted">Shh… keep it a secret! 🤫 Note it down: you won't be able to log in again.</span>
+    <span class="countdown">This closes in <b id="countdown">5:00</b></span><div class="tbar"><i id="tbar"></i></div></div>
+  <div class="hint" id="empHint">Only colleagues from your team are on your wheel, and never yourself.</div>
 </section>
 
 <!-- ============ ADMIN ============ -->
 <section class="view" id="adminView">
   <h1 class="evt">Secret Santa 2026</h1>
   <div class="card">
-    <div class="row" style="margin:0 0 10px;justify-content:space-between">
-      <h2 style="margin:0">Santa's office</h2>
+    <div class="topbar">
+      <div class="who">Signed in as <b id="whoName"></b> <span class="role" id="whoRole"></span><span id="whoTeam"></span></div>
+      <div class="teampick super-only">
+        <label for="teamSel" class="muted">Team</label>
+        <select id="teamSel"></select>
+      </div>
       <button class="btn ghost" id="refreshBtn">🔄 Refresh</button>
     </div>
     <div class="stats">
@@ -196,55 +201,89 @@
       <div class="stat"><b id="sLeft">0</b><span>still to spin</span></div>
     </div>
     <div class="prog"><i id="sBar"></i></div>
+
     <div class="tabs">
       <button data-tab="a-pairs" class="on">🎁 Pairs</button>
       <button data-tab="a-people">👥 Participants</button>
       <button data-tab="a-import">➕ Add / import</button>
+      <button data-tab="a-teams" class="super-only">🏢 Teams</button>
+      <button data-tab="a-admins" class="super-only">🧑‍💼 Admins</button>
       <button data-tab="a-settings">🛠 Settings</button>
     </div>
 
     <div class="pane on" id="a-pairs">
       <p class="muted" style="margin-top:0">Who drew whom, in the order the spins happened.</p>
       <div class="tbl"><table>
-        <thead><tr><th>#</th><th>Secret Santa (giver)</th><th></th><th>Gives a gift to</th><th class="hide-sm">When</th></tr></thead>
+        <thead><tr><th>#</th><th class="col-team">Team</th><th>Secret Santa (giver)</th><th></th><th>Gives a gift to</th><th class="hide-sm">When</th></tr></thead>
         <tbody id="pairsBody"></tbody>
       </table></div>
       <div class="row">
+        <button class="btn gold" id="xlsxBtn">⬇️ Download Excel</button>
         <button class="btn" id="copyPairs">📋 Copy pairs</button>
         <button class="btn ghost" id="copyNames">📋 Copy all names</button>
-        <button class="btn gold" id="xlsxBtn">⬇️ Download Excel</button>
       </div>
     </div>
 
     <div class="pane" id="a-people">
       <input type="search" id="search" placeholder="Search by name or employee ID…">
       <div class="tbl" style="margin-top:10px"><table>
-        <thead><tr><th>Emp ID</th><th>Name</th><th>Status</th><th>Drew</th><th class="hide-sm">Drawn by</th><th></th></tr></thead>
+        <thead><tr><th>Emp ID</th><th>Name</th><th class="col-team">Team</th><th>Status</th><th>Drew</th><th class="hide-sm">Drawn by</th><th></th></tr></thead>
         <tbody id="peopleBody"></tbody>
       </table></div>
     </div>
 
     <div class="pane" id="a-import">
-      <p class="muted" style="margin-top:0">One person per line: <b>Employee ID</b> then <b>Name</b>, separated by a comma or tab. You can paste two columns straight from Excel. Existing IDs get their name updated, nobody's draw is touched.</p>
-      <textarea id="importIn" placeholder="EMP1001, Aarav Sharma&#10;EMP1002, Priya Nair&#10;EMP1003	John Smith"></textarea>
-      <div class="row">
-        <button class="btn" id="importBtn">💾 Save participants</button>
-        <span class="muted" id="importCount">0 rows ready</span>
+      <div class="note" id="importNoTeam">Choose a team in the <b>Team</b> box at the top first. Participants are always added to one team.</div>
+      <div id="importBox">
+        <p style="margin-top:0">Adding to team: <b id="importTeam"></b></p>
+        <p class="muted">One person per line: <b>Employee ID</b> then <b>Name</b>, separated by a comma or tab. You can paste two columns straight from Excel. Existing IDs in this team get their name updated. IDs that belong to another team are skipped.</p>
+        <textarea id="importIn" placeholder="EMP1001, Aarav Sharma&#10;EMP1002, Priya Nair&#10;EMP1003	John Smith"></textarea>
+        <div class="row">
+          <button class="btn" id="importBtn">💾 Save participants</button>
+          <span class="muted" id="importCount">0 rows ready</span>
+        </div>
       </div>
     </div>
 
+    <div class="pane" id="a-teams">
+      <div class="grid">
+        <div><label class="f" for="newTeam">New team name</label><input type="text" id="newTeam" placeholder="e.g. Sales"></div>
+        <div><button class="btn" id="addTeam">➕ Add team</button></div>
+      </div>
+      <div class="tbl" style="margin-top:14px"><table>
+        <thead><tr><th>Team</th><th>Participants</th><th>Spun</th><th>Team admins</th><th></th></tr></thead>
+        <tbody id="teamsBody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="pane" id="a-admins">
+      <h3 style="margin-top:0">Add an admin</h3>
+      <form id="newAdminForm" class="grid">
+        <div><label class="f" for="naUser">Username</label><input type="text" id="naUser" autocomplete="off" required></div>
+        <div><label class="f" for="naPass">Password (8+ characters)</label><input type="password" id="naPass" autocomplete="new-password" required></div>
+        <div><label class="f" for="naRole">Role</label><select id="naRole"><option value="admin">Team admin</option><option value="super">Super admin</option></select></div>
+        <div><label class="f" for="naTeam">Team</label><select id="naTeam"></select></div>
+        <div><button class="btn" type="submit">➕ Create admin</button></div>
+      </form>
+      <p class="muted">Team admins see and manage only their own team. Super admins see everything and manage teams and admins.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Username</th><th>Role</th><th>Team</th><th>Active</th><th></th></tr></thead>
+        <tbody id="adminsBody"></tbody>
+      </table></div>
+    </div>
+
     <div class="pane" id="a-settings">
-      <h3 style="margin:4px 0">Change admin password</h3>
-      <form id="pwForm">
-        <label class="f" for="pwOld">Current password</label><input type="password" id="pwOld" autocomplete="current-password" required>
-        <label class="f" for="pwNew">New password (8+ characters)</label><input type="password" id="pwNew" autocomplete="new-password" required>
-        <div class="row"><button class="btn" type="submit">Update password</button></div>
+      <h3 style="margin-top:0">Change my password</h3>
+      <form id="pwForm" class="grid">
+        <div><label class="f" for="pwOld">Current password</label><input type="password" id="pwOld" autocomplete="current-password" required></div>
+        <div><label class="f" for="pwNew">New password (8+ characters)</label><input type="password" id="pwNew" autocomplete="new-password" required></div>
+        <div><button class="btn" type="submit">Update password</button></div>
       </form>
       <div class="danger">
-        <b>Danger zone</b>
+        <b>Danger zone</b> <span class="muted">· team: <b id="dangerTeam"></b></span>
         <div class="row">
-          <button class="btn gold" id="resetAll">🔄 Reset all spins (keep people)</button>
-          <button class="btn red" id="clearAll">🗑 Delete everyone</button>
+          <button class="btn gold" id="resetAll">🔄 Reset all spins in this team</button>
+          <button class="btn red" id="clearAll">🗑 Delete everyone in this team</button>
         </div>
       </div>
     </div>
@@ -274,7 +313,6 @@
   document.querySelectorAll('.evt').forEach(e => e.textContent = EVENT_TITLE);
   document.title = EVENT_TITLE;
 
-  /* ---------- Storage helpers (safe if storage is blocked) ---------- */
   const store = {
     get(k, s = sessionStorage) { try { return s.getItem(k); } catch (e) { return null; } },
     set(k, v, s = sessionStorage) { try { v == null ? s.removeItem(k) : s.setItem(k, v); } catch (e) {} }
@@ -282,11 +320,12 @@
   let soundOn = store.get('santa.sound', localStorage) !== 'off';
 
   /* ---------- Supabase ---------- */
+  const BASE_URL = SUPABASE_URL.replace(/\/(rest\/v1)?\/*$/, '');
   const configured = !/YOUR-/.test(SUPABASE_URL + SUPABASE_ANON_KEY);
   if (!configured) $('setupMsg').style.display = 'block';
-  const sb = configured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+  const sb = configured && window.supabase ? window.supabase.createClient(BASE_URL, SUPABASE_ANON_KEY) : null;
   async function rpc(fn, args) {
-    if (!sb) throw new Error('Supabase is not configured yet.');
+    if (!sb) throw new Error('Could not connect to Supabase. Check the settings and your internet connection.');
     const { data, error } = await sb.rpc(fn, args);
     if (error) throw new Error(error.message || 'Something went wrong');
     return data;
@@ -294,16 +333,20 @@
 
   /* ---------- UI helpers ---------- */
   let toastT;
-  function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3000); }
+  function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3500); }
   function show(view) {
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === view));
     $('logoutBtn').style.display = view === 'loginView' ? 'none' : '';
     if (view === 'empView') sizeWheel();
   }
-  document.querySelectorAll('.tabs').forEach(tabs => tabs.querySelectorAll('button').forEach(b => b.onclick = () => {
-    tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    tabs.parentElement.querySelectorAll(':scope > .pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.tab));
-  }));
+  function wireTabs() {
+    document.querySelectorAll('.tabs').forEach(tabs => tabs.querySelectorAll('button').forEach(b => b.onclick = () => {
+      tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      tabs.parentElement.querySelectorAll(':scope > .pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.tab));
+      if (b.dataset.tab === 'a-admins') loadAdmins();
+    }));
+  }
+  wireTabs();
   const busy = (btn, on) => { if (btn) btn.disabled = on; };
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); toast('Copied to clipboard 📋'); }
@@ -314,6 +357,13 @@
     }
   }
   const fmtTime = t => t ? new Date(t).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  function el(tag, props = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else if (k in e) e[k] = v; else e.setAttribute(k, v); }
+    kids.flat().forEach(k => k != null && e.append(k instanceof Node ? k : document.createTextNode(k)));
+    return e;
+  }
+  const cell = (main, sub, cls) => el('td', { class: cls || '' }, el(sub ? 'b' : 'span', {}, main ?? '—'), sub ? el('div', { class: 'muted' }, sub) : null);
 
   /* ---------- Audio ---------- */
   let actx;
@@ -338,26 +388,24 @@
   /* =====================================================
      EMPLOYEE
      ===================================================== */
-  let me = null;
+  let me = null, deadline = 0, cdT;
   $('empForm').onsubmit = async e => {
     e.preventDefault(); const btn = e.submitter; $('empErr').textContent = ''; busy(btn, true);
-    try { await enterEmployee($('empId').value); }
-    catch (err) { $('empErr').textContent = err.message; }
+    try { await enterEmployee($('empId').value); } catch (err) { $('empErr').textContent = err.message; }
     busy(btn, false);
   };
-  let deadline = 0, cdT;
   async function enterEmployee(id) {
     me = await rpc('emp_login', { p_emp_id: id });
-    if (me.has_spun) startCountdown(me.seconds_left);
     store.set('santa.emp', me.emp_id);
     $('empName').textContent = me.name;
+    $('empTeam').textContent = me.team_name ? `(${me.team_name})` : '';
     show('empView');
+    if (me.has_spun) startCountdown(me.seconds_left);
     await loadWheel();
     paintEmpState();
   }
   async function loadWheel() {
-    try { list = await rpc('wheel_names', { p_emp_id: me.emp_id }) || []; }
-    catch (e) { list = []; toast(e.message); }
+    try { list = await rpc('wheel_names', { p_emp_id: me.emp_id }) || []; } catch (e) { list = []; }
     buildWheel();
   }
   function paintEmpState() {
@@ -369,16 +417,14 @@
     $('resultName').textContent = me.drawn_name || '';
     $('empHint').style.display = done ? 'none' : '';
   }
-  // After the spin the result stays on screen for 5 minutes (the server keeps
-  // the real clock), then the page logs out and that employee ID is closed.
   function startCountdown(secs) {
-    deadline = Date.now() + Math.max(0, secs) * 1000;
+    deadline = Date.now() + Math.max(0, secs || 0) * 1000;
     clearInterval(cdT); paintCountdown(); cdT = setInterval(paintCountdown, 1000);
   }
   function paintCountdown() {
     const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
     $('countdown').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-    $('tbar').style.width = (left / 300 * 100) + '%';
+    $('tbar').style.width = Math.min(100, left / 300 * 100) + '%';
     if (left <= 0) {
       clearInterval(cdT); $('winModal').classList.remove('show');
       logout().then(() => { $('empErr').textContent = 'Your 5 minutes are up, so your login is now closed. Happy gifting! 🎁'; });
@@ -448,9 +494,8 @@
     const i = idxAt(rot);
     if (i !== lastIdx) { lastIdx = i; tick(); const p = $('pointer'); p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick'); }
   }
-
-  /* Spin: the wheel starts turning immediately, the database picks the name,
-     then the wheel slows down and stops exactly on it. */
+  // The wheel starts turning at once; the database picks the name; then the
+  // wheel slows down and stops exactly on it.
   function spin() {
     if (spinning || !me || me.has_spun || document.querySelector('.modal.show')) return;
     if (ac() && actx.state === 'suspended') actx.resume();
@@ -458,12 +503,11 @@
     let v = 0, result = null, err = null, decel = null;
     const VMAX = .018, t0 = performance.now(); let last = t0;
     rpc('emp_spin', { p_emp_id: me.emp_id }).then(d => result = d, e => err = e);
-
     function step(now) {
       const dt = Math.min(50, now - last); last = now;
       if (!decel) {
         v = Math.min(VMAX, v + dt * .00004); rot += v * dt; tickCheck();
-        if (err) return stopWithError(err);
+        if (err) { spinning = false; toast(err.message); enterEmployee(me.emp_id).catch(e => { logout(); $('empErr').textContent = e.message; }); return; }
         if (result && v >= VMAX && now - t0 > 1500) decel = planStop(result.drawn_name, v, now);
         return requestAnimationFrame(step);
       }
@@ -479,18 +523,12 @@
   }
   function planStop(name, v, now) {
     let idx = list.indexOf(name);
-    if (idx < 0) { // the wheel was a little out of date; slip the name in while it's a blur
-      idx = Math.floor(Math.random() * (list.length + 1)); list.splice(idx, 0, name); buildWheel();
-    }
+    if (idx < 0) { idx = Math.floor(Math.random() * (list.length + 1)); list.splice(idx, 0, name); buildWheel(); }
     const seg = TAU / list.length, jitter = (Math.random() - .5) * .7;
     const target = 1.5 * Math.PI - (idx + .5 + jitter) * seg;
     const base = mod(target - rot, TAU), wanted = v * 5000 / 3;
     const delta = base + TAU * Math.max(1, Math.round((wanted - base) / TAU));
     return { start: rot, delta, dur: 3 * delta / v, t0: now };
-  }
-  function stopWithError(e) {
-    spinning = false; toast(e.message);
-    enterEmployee(me.emp_id).catch(() => {});
   }
   function reveal(name) {
     $('winName').textContent = name;
@@ -502,107 +540,139 @@
   $('okBtn').onclick = () => { $('winModal').classList.remove('show'); paintEmpState(); };
   $('spinBtn').onclick = spin;
   document.addEventListener('keydown', e => {
-    if (e.code === 'Space' && $('empView').classList.contains('on') && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); spin(); }
+    if (e.code === 'Space' && $('empView').classList.contains('on') && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); spin(); }
   });
 
   /* =====================================================
-     ADMIN
+     ADMIN  (super admin + team admins)
      ===================================================== */
-  let token = null, people = [], autoT;
+  let A = null;            // { token, username, role, team_id, team_name }
+  let teams = [], people = [], admins = [], curTeam = null, autoT;
+  const isSuper = () => A && A.role === 'super';
+  const teamName = id => (teams.find(t => t.id === id) || {}).name || '';
+
   $('adminForm').onsubmit = async e => {
     e.preventDefault(); const btn = e.submitter; $('adErr').textContent = ''; busy(btn, true);
     try {
-      token = await rpc('admin_login', { p_username: $('adUser').value, p_password: $('adPass').value });
-      store.set('santa.admin', token); $('adPass').value = '';
+      A = await rpc('admin_login', { p_username: $('adUser').value, p_password: $('adPass').value });
+      store.set('santa.admin', A.token); $('adPass').value = '';
       await openAdmin();
     } catch (err) { $('adErr').textContent = err.message; }
     busy(btn, false);
   };
   async function openAdmin() {
+    document.body.classList.toggle('is-super', isSuper());
+    $('whoName').textContent = A.username;
+    $('whoRole').textContent = isSuper() ? 'Super admin' : 'Team admin';
+    $('whoRole').className = 'role ' + (isSuper() ? '' : 'admin');
+    $('whoTeam').textContent = isSuper() ? '' : ` · Team: ${A.team_name || '—'}`;
+    curTeam = isSuper() ? (Number(store.get('santa.team')) || null) : A.team_id;
     show('adminView');
-    await refresh();
+    await refresh(true);
     clearInterval(autoT); autoT = setInterval(() => { if (!document.hidden) refresh(true); }, 15000);
   }
   async function refresh(quiet) {
-    try { people = await rpc('admin_list', { p_token: token }) || []; renderAdmin(); if (!quiet) toast('Up to date ✨'); }
-    catch (e) { if (/session/i.test(e.message)) { logout(); toast(e.message); } else if (!quiet) toast(e.message); }
+    try {
+      teams = await rpc('admin_teams', { p_token: A.token }) || [];
+      if (isSuper() && curTeam && !teams.some(t => t.id === curTeam)) curTeam = null;
+      people = await rpc('admin_list', { p_token: A.token, p_team_id: curTeam }) || [];
+      if (isSuper() && $('a-admins').classList.contains('on')) admins = await rpc('super_list_admins', { p_token: A.token }) || [];
+      renderAdmin(); if (!quiet) toast('Up to date ✨');
+    } catch (e) {
+      if (/session/i.test(e.message)) { await logout(); $('adErr').textContent = e.message; }
+      else if (!quiet) toast(e.message);
+    }
   }
   $('refreshBtn').onclick = () => refresh();
+  $('teamSel').onchange = () => { curTeam = Number($('teamSel').value) || null; store.set('santa.team', curTeam || null); refresh(true); };
+
+  function teamOptions(sel, selected, withAll, allLabel) {
+    sel.innerHTML = '';
+    if (withAll) sel.append(el('option', { value: '' }, allLabel));
+    teams.forEach(t => sel.append(el('option', { value: t.id, selected: t.id === selected }, t.name)));
+    sel.value = selected ? String(selected) : '';
+  }
 
   function renderAdmin() {
+    // header & team picker
+    if (isSuper()) teamOptions($('teamSel'), curTeam, true, '🌍 All teams');
+    const allView = isSuper() && !curTeam;
+    document.querySelectorAll('.col-team').forEach(c => c.style.display = allView ? '' : 'none');
+    const tname = curTeam ? teamName(curTeam) : '';
+
+    // stats
     const total = people.length, spun = people.filter(p => p.has_spun).length;
     $('sTotal').textContent = total; $('sSpun').textContent = spun; $('sLeft').textContent = total - spun;
     $('sBar').style.width = total ? (spun / total * 100) + '%' : '0';
 
-    const pairs = pairList(), pb = $('pairsBody'); pb.innerHTML = '';
-    if (!pairs.length) pb.innerHTML = '<tr><td colspan="5" class="muted">No spins yet.</td></tr>';
-    pairs.forEach((p, i) => {
-      const tr = document.createElement('tr');
-      tr.append(td(i + 1), td(`${p.name}`, p.emp_id), td('→', null, 'arrow'), td(p.drawn_name || '—', p.drawn_emp_id), td(fmtTime(p.spun_at), null, 'hide-sm'));
-      pb.append(tr);
-    });
+    // pairs
+    const pb = $('pairsBody'); pb.innerHTML = '';
+    const pairs = pairList();
+    if (!pairs.length) pb.append(el('tr', {}, el('td', { colSpan: 6, class: 'muted' }, 'No spins yet.')));
+    pairs.forEach((p, i) => pb.append(el('tr', {},
+      cell(i + 1), allView ? cell(p.team_name) : null, cell(p.name, p.emp_id), el('td', { class: 'arrow' }, '→'),
+      cell(p.drawn_name, p.drawn_emp_id), cell(fmtTime(p.spun_at), null, 'hide-sm'))));
+
     renderPeople();
-  }
-  function td(text, sub, cls) {
-    const el = document.createElement('td'); if (cls) el.className = cls;
-    const b = document.createElement(sub ? 'b' : 'span'); b.textContent = text; el.append(b);
-    if (sub) { const s = document.createElement('div'); s.className = 'muted'; s.textContent = sub; el.append(s); }
-    return el;
+
+    // import
+    $('importNoTeam').style.display = curTeam ? 'none' : '';
+    $('importBox').style.display = curTeam ? '' : 'none';
+    $('importTeam').textContent = tname;
+
+    // danger zone
+    $('dangerTeam').textContent = tname || 'choose a team first';
+    $('resetAll').disabled = $('clearAll').disabled = !curTeam;
+
+    if (isSuper()) { renderTeams(); renderAdmins(); teamOptions($('naTeam'), curTeam || (teams[0] && teams[0].id), true, '— none —'); }
   }
   const pairList = () => people.filter(p => p.has_spun).sort((a, b) => new Date(a.spun_at) - new Date(b.spun_at));
 
   function renderPeople() {
     const q = $('search').value.trim().toLowerCase(), body = $('peopleBody'); body.innerHTML = '';
+    const allView = isSuper() && !curTeam;
     const rows = people.filter(p => !q || p.name.toLowerCase().includes(q) || p.emp_id.toLowerCase().includes(q));
-    if (!rows.length) body.innerHTML = `<tr><td colspan="6" class="muted">${people.length ? 'No matches.' : 'No participants yet. Add them in the “Add / import” tab.'}</td></tr>`;
+    if (!rows.length) body.append(el('tr', {}, el('td', { colSpan: 7, class: 'muted' }, people.length ? 'No matches.' : 'No participants yet. Add them in the “Add / import” tab.')));
     rows.forEach(p => {
-      const tr = document.createElement('tr');
-      const st = document.createElement('td'); const pill = document.createElement('span');
       const viewing = p.has_spun && p.seconds_left > 0;
-      pill.className = 'pill ' + (!p.has_spun ? 'n' : viewing ? 'y' : 'c');
-      pill.textContent = !p.has_spun ? 'Waiting' : viewing ? `Viewing · ${Math.ceil(p.seconds_left / 60)} min left` : 'Done · login closed';
-      st.append(pill);
-      const act = document.createElement('td'); act.style.whiteSpace = 'nowrap';
+      const pill = el('span', { class: 'pill ' + (!p.has_spun ? 'n' : viewing ? 'y' : 'c') },
+        !p.has_spun ? 'Waiting' : viewing ? `Viewing · ${Math.ceil(p.seconds_left / 60)} min left` : 'Done · login closed');
+      const act = el('td', { style: 'white-space:nowrap' });
       if (p.has_spun) {
-        const r = document.createElement('button'); r.textContent = '↩ Reset spin'; r.title = 'Lets this person spin again';
-        r.onclick = () => adminAction('admin_reset_one', { p_emp_id: p.emp_id }, `Let ${p.name} spin again? ${p.drawn_name} goes back on the wheel.`); act.append(r);
-        if (!viewing) {
-          const o = document.createElement('button'); o.textContent = '👁 Re-open 5 min'; o.title = 'Lets them log in and see the same name again for 5 minutes';
-          o.onclick = () => adminAction('admin_reopen', { p_emp_id: p.emp_id }, `Re-open ${p.name}'s login for 5 minutes? They will see the same name again.`);
-          act.append(o);
-        }
+        act.append(el('button', { title: 'Lets this person spin again', onclick: () => adminAction('admin_reset_one', { p_emp_id: p.emp_id }, `Let ${p.name} spin again? ${p.drawn_name} goes back on the wheel.`) }, '↩ Reset spin'));
+        if (!viewing) act.append(el('button', { title: 'They can log in and see the same name for 5 more minutes', onclick: () => adminAction('admin_reopen', { p_emp_id: p.emp_id }, `Re-open ${p.name}'s login for 5 minutes? They will see the same name again.`) }, '👁 Re-open 5 min'));
       }
-      const d = document.createElement('button'); d.className = 'del'; d.textContent = '🗑';  d.title = 'Delete';
-      d.onclick = () => adminAction('admin_delete', { p_emp_id: p.emp_id }, `Delete ${p.name} (${p.emp_id})?` + (p.drawn_by_name ? ` ${p.drawn_by_name} drew them and will get their spin back.` : ''));
-      act.append(d);
-      tr.append(td(p.emp_id), td(p.name), st, td(p.drawn_name || '—'), td(p.drawn_by_name || '—', null, 'hide-sm'), act);
-      body.append(tr);
+      act.append(el('button', { class: 'del', title: 'Delete', onclick: () => adminAction('admin_delete', { p_emp_id: p.emp_id },
+        `Delete ${p.name} (${p.emp_id})?` + (p.drawn_by_name ? ` ${p.drawn_by_name} drew them and will get their spin back.` : '')) }, '🗑'));
+      body.append(el('tr', {}, cell(p.emp_id), cell(p.name), allView ? cell(p.team_name) : null, el('td', {}, pill),
+        cell(p.drawn_name), cell(p.drawn_by_name, null, 'hide-sm'), act));
     });
   }
   $('search').oninput = renderPeople;
 
   async function adminAction(fn, args, question) {
-    if (question && !confirm(question)) return;
-    try { await rpc(fn, Object.assign({ p_token: token }, args)); await refresh(true); toast('Done ✅'); }
-    catch (e) { toast(e.message); }
+    if (question && !confirm(question)) return false;
+    try { await rpc(fn, Object.assign({ p_token: A.token }, args)); await refresh(true); toast('Done ✅'); return true; }
+    catch (e) { toast(e.message); return false; }
   }
 
-  // Copy & export
+  // Copy & Excel
   $('copyPairs').onclick = () => {
-    const pairs = pairList();
-    if (!pairs.length) return toast('No pairs yet');
-    copy(pairs.map((p, i) => `${i + 1}. ${p.name} (${p.emp_id}) → ${p.drawn_name} (${p.drawn_emp_id})`).join('\n'));
+    const pairs = pairList(); if (!pairs.length) return toast('No pairs yet');
+    const allView = isSuper() && !curTeam;
+    copy(pairs.map((p, i) => `${i + 1}. ${allView ? '[' + p.team_name + '] ' : ''}${p.name} (${p.emp_id}) → ${p.drawn_name} (${p.drawn_emp_id})`).join('\n'));
   };
-  $('copyNames').onclick = () => people.length ? copy(people.map(p => `${p.emp_id}\t${p.name}`).join('\n')) : toast('No participants yet');
+  $('copyNames').onclick = () => people.length
+    ? copy(people.map(p => [p.emp_id, p.name, p.team_name].join('\t')).join('\n')) : toast('No participants yet');
   $('xlsxBtn').onclick = () => {
     if (!window.XLSX) return toast('Excel library did not load. Check your internet connection.');
     if (!people.length) return toast('No participants yet');
     const when = t => t ? new Date(t) : '';
     const pairs = pairList().map((p, i) => ({
-      '#': i + 1, 'Secret Santa (Emp ID)': p.emp_id, 'Secret Santa (Name)': p.name,
+      '#': i + 1, 'Team': p.team_name, 'Secret Santa (Emp ID)': p.emp_id, 'Secret Santa (Name)': p.name,
       'Gives a gift to (Emp ID)': p.drawn_emp_id, 'Gives a gift to (Name)': p.drawn_name, 'Spun at': when(p.spun_at) }));
     const all = people.map(p => ({
-      'Emp ID': p.emp_id, 'Name': p.name,
+      'Team': p.team_name, 'Emp ID': p.emp_id, 'Name': p.name,
       'Status': !p.has_spun ? 'Not spun yet' : p.seconds_left > 0 ? 'Viewing result' : 'Done, login closed',
       'Drew (Emp ID)': p.drawn_emp_id || '', 'Drew (Name)': p.drawn_name || '',
       'Drawn by (Emp ID)': p.drawn_by_emp_id || '', 'Drawn by (Name)': p.drawn_by_name || '', 'Spun at': when(p.spun_at) }));
@@ -611,9 +681,10 @@
       ws['!cols'] = widths.map(w => ({ wch: w })); return ws;
     };
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet(pairs, [5, 20, 28, 22, 28, 20]), 'Pairs');
-    XLSX.utils.book_append_sheet(wb, sheet(all, [14, 28, 20, 16, 28, 18, 28, 20]), 'All participants');
-    XLSX.writeFile(wb, `Secret Santa pairs ${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, sheet(pairs, [5, 18, 20, 28, 22, 28, 20]), 'Pairs');
+    XLSX.utils.book_append_sheet(wb, sheet(all, [18, 14, 28, 20, 16, 28, 18, 28, 20]), 'All participants');
+    const label = (curTeam ? teamName(curTeam) : 'All teams').replace(/[^\p{L}\p{N} _.-]/gu, '');
+    XLSX.writeFile(wb, `Secret Santa pairs - ${label} - ${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   // Import
@@ -623,7 +694,7 @@
       line = line.trim(); if (!line) return;
       const parts = line.includes('\t') ? line.split('\t') : line.split(/[,;]/);
       const id = (parts.shift() || '').trim(), name = parts.join(' ').trim().replace(/\s+/g, ' ');
-      if (!id || !name || /^(emp(loyee)?[\s_]*id|id|code)$/i.test(id)) return; // skip header rows
+      if (!id || !name || /^(emp(loyee)?[\s_]*(id|code|no)?|id|code)$/i.test(id)) return;
       out.push({ emp_id: id, name });
     });
     return out;
@@ -634,42 +705,94 @@
     if (!rows.length) return toast('Nothing to save. Use: EMPID, Name');
     busy(e.target, true);
     try {
-      const n = await rpc('admin_upsert', { p_token: token, p_rows: rows });
+      const r = await rpc('admin_upsert', { p_token: A.token, p_team_id: curTeam, p_rows: rows });
       $('importIn').value = ''; $('importCount').textContent = '0 rows ready';
-      await refresh(true); toast(`Saved ${n} participants 🎄`);
+      await refresh(true);
+      toast(`Saved ${r.saved} participants 🎄` + (r.skipped.length ? ` · Skipped ${r.skipped.length} ID(s) that belong to another team: ${r.skipped.slice(0, 8).join(', ')}${r.skipped.length > 8 ? '…' : ''}` : ''));
     } catch (err) { toast(err.message); }
     busy(e.target, false);
+  };
+
+  // Teams (super admin)
+  function renderTeams() {
+    const body = $('teamsBody'); body.innerHTML = '';
+    if (!teams.length) body.append(el('tr', {}, el('td', { colSpan: 5, class: 'muted' }, 'No teams yet. Add your first team above.')));
+    teams.forEach(t => body.append(el('tr', {},
+      cell(t.name), cell(t.participants), cell(`${t.spun} / ${t.participants}`), cell(t.admins || '—'),
+      el('td', { style: 'white-space:nowrap' },
+        el('button', { onclick: () => { curTeam = t.id; store.set('santa.team', t.id); refresh(true); toast(`Showing ${t.name}`); } }, '👁 Open'),
+        el('button', { onclick: async () => {
+          const name = prompt('New name for this team:', t.name); if (!name || name.trim() === t.name) return;
+          adminAction('super_save_team', { p_id: t.id, p_name: name });
+        } }, '✏️ Rename'),
+        el('button', { class: 'del', onclick: () => {
+          if (prompt(`This deletes team "${t.name}" with its ${t.participants} participants and all their pairs.\nType the team name to confirm:`) !== t.name) return;
+          adminAction('super_delete_team', { p_id: t.id });
+        } }, '🗑 Delete')))));
+  }
+  $('addTeam').onclick = async () => {
+    const name = $('newTeam').value.trim(); if (!name) return toast('Enter a team name');
+    if (await adminAction('super_save_team', { p_id: null, p_name: name })) $('newTeam').value = '';
+  };
+
+  // Admins (super admin)
+  async function loadAdmins() {
+    if (!isSuper()) return;
+    try { admins = await rpc('super_list_admins', { p_token: A.token }) || []; renderAdmins(); } catch (e) { toast(e.message); }
+  }
+  function renderAdmins() {
+    const body = $('adminsBody'); body.innerHTML = '';
+    admins.forEach(a => {
+      const role = el('select', {}, el('option', { value: 'admin' }, 'Team admin'), el('option', { value: 'super' }, 'Super admin'));
+      role.value = a.role;
+      const team = el('select'); teamOptions(team, a.team_id, true, '— none —');
+      const active = el('input', { type: 'checkbox', checked: a.active });
+      if (a.is_me) { role.disabled = true; active.disabled = true; }
+      const save = (pw = '') => adminAction('super_save_admin', { p_username: a.username, p_password: pw, p_role: role.value,
+        p_team_id: Number(team.value) || null, p_active: active.checked, p_is_new: false });
+      body.append(el('tr', {},
+        cell(a.username + (a.is_me ? ' (you)' : '')), el('td', {}, role), el('td', {}, team), el('td', {}, active),
+        el('td', { style: 'white-space:nowrap' },
+          el('button', { class: 'save', onclick: () => save() }, '💾 Save'),
+          el('button', { onclick: () => { const pw = prompt(`New password for ${a.username} (8+ characters):`); if (pw) save(pw); } }, '🔑 Set password'),
+          a.is_me ? null : el('button', { class: 'del', onclick: () => adminAction('super_delete_admin', { p_username: a.username }, `Delete admin ${a.username}?`).then(loadAdmins) }, '🗑'))));
+    });
+  }
+  $('naRole').onchange = () => { if ($('naRole').value === 'super') $('naTeam').value = ''; };
+  $('newAdminForm').onsubmit = async e => {
+    e.preventDefault();
+    const ok = await adminAction('super_save_admin', { p_username: $('naUser').value, p_password: $('naPass').value,
+      p_role: $('naRole').value, p_team_id: Number($('naTeam').value) || null, p_active: true, p_is_new: true });
+    if (ok) { e.target.reset(); loadAdmins(); }
   };
 
   // Settings
   $('pwForm').onsubmit = async e => {
     e.preventDefault();
-    try { await rpc('admin_change_password', { p_token: token, p_old: $('pwOld').value, p_new: $('pwNew').value }); e.target.reset(); toast('Password updated 🔐'); }
+    try { await rpc('admin_change_password', { p_token: A.token, p_old: $('pwOld').value, p_new: $('pwNew').value }); e.target.reset(); toast('Password updated 🔐'); }
     catch (err) { toast(err.message); }
   };
-  $('resetAll').onclick = () => adminAction('admin_reset_all', {}, 'Reset ALL spins? Everyone will be able to spin again and all pairs are lost.');
+  $('resetAll').onclick = () => adminAction('admin_reset_all', { p_team_id: curTeam }, `Reset ALL spins in ${teamName(curTeam)}? Everyone in this team can spin again and its pairs are lost.`);
   $('clearAll').onclick = () => {
-    if (prompt('This deletes every participant and every pair. Type DELETE to confirm.') !== 'DELETE') return;
-    adminAction('admin_clear_all', {});
+    if (prompt(`This deletes every participant and pair in ${teamName(curTeam)}. Type DELETE to confirm.`) !== 'DELETE') return;
+    adminAction('admin_clear_all', { p_team_id: curTeam });
   };
 
   /* ---------- Logout & resume ---------- */
   async function logout() {
-    clearInterval(cdT);
-    if (token) { rpc('admin_logout', { p_token: token }).catch(() => {}); }
-    token = null; me = null; clearInterval(autoT);
+    clearInterval(cdT); clearInterval(autoT);
+    if (A) rpc('admin_logout', { p_token: A.token }).catch(() => {});
+    A = null; me = null; document.body.classList.remove('is-super');
     store.set('santa.admin', null); store.set('santa.emp', null);
-    $('empId').value = ''; show('loginView');
+    $('empId').value = ''; $('empErr').textContent = ''; $('adErr').textContent = '';
+    show('loginView');
   }
-  $('logoutBtn').onclick = () => { if (!me || !me.has_spun || confirm('Log out? You won\'t be able to log in again to see this name.')) logout(); };
+  $('logoutBtn').onclick = () => { if (!me || !me.has_spun || confirm("Log out? You won't be able to log in again to see this name.")) logout(); };
 
   (async () => {
     const t = store.get('santa.admin'), emp = store.get('santa.emp');
-    if (t && sb) { token = t; try { await openAdmin(); return; } catch (e) {} }
-    if (emp && sb) {
-      try { await enterEmployee(emp); return; }
-      catch (e) { store.set('santa.emp', null); $('empErr').textContent = e.message; }
-    }
+    if (t && sb) { try { A = await rpc('admin_me', { p_token: t }); await openAdmin(); return; } catch (e) { store.set('santa.admin', null); } }
+    if (emp && sb) { try { await enterEmployee(emp); return; } catch (e) { store.set('santa.emp', null); $('empErr').textContent = e.message; } }
     show('loginView');
   })();
 
