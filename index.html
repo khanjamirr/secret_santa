@@ -99,6 +99,10 @@
   td button{border:none;background:#efe3d2;border-radius:8px;padding:5px 9px;cursor:pointer;font-size:12px;margin:2px 4px 2px 0}
   td button.del{background:#f7d4d4;color:var(--red-d)}
   td button.save{background:var(--green);color:#fff}
+  .live{color:var(--green);font-weight:600;margin-left:6px}
+  .live.stale{color:var(--red)}
+  .when{white-space:nowrap;font-size:13px;color:var(--muted)}
+  tr.sel td{background:#fff4dc}
   .danger{margin-top:18px;padding:12px;border:2px dashed #e7a3a3;border-radius:12px}
 
   .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(3,8,16,.72);backdrop-filter:blur(3px);padding:16px}
@@ -212,9 +216,15 @@
     </div>
 
     <div class="pane on" id="a-pairs">
-      <p class="muted" style="margin-top:0">Who drew whom, in the order the spins happened.</p>
+      <div class="row" style="margin:0 0 10px;justify-content:space-between">
+        <span class="muted">Who drew whom, in the order the spins happened. <span id="liveTag" class="live">● Live</span></span>
+        <span class="row" style="margin:0">
+          <span class="muted" id="selCount"></span>
+          <button class="btn ghost" id="resetSel" disabled>↩ Reset selected</button>
+        </span>
+      </div>
       <div class="tbl"><table>
-        <thead><tr><th>#</th><th class="col-team">Team</th><th>Secret Santa (giver)</th><th></th><th>Gives a gift to</th><th class="hide-sm">When</th></tr></thead>
+        <thead><tr><th><input type="checkbox" id="selAll" title="Select all"></th><th>#</th><th class="col-team">Team</th><th>Secret Santa (giver)</th><th></th><th>Gives a gift to</th><th class="hide-sm">When</th><th></th></tr></thead>
         <tbody id="pairsBody"></tbody>
       </table></div>
       <div class="row">
@@ -569,19 +579,22 @@
     curTeam = isSuper() ? (Number(store.get('santa.team')) || null) : A.team_id;
     show('adminView');
     await refresh(true);
-    clearInterval(autoT); autoT = setInterval(() => { if (!document.hidden) refresh(true); }, 15000);
+    clearInterval(autoT); autoT = setInterval(() => { if (!document.hidden) refresh(true); }, 5000);
   }
+  let refreshing = false;
   async function refresh(quiet) {
+    if (refreshing) return; refreshing = true;
     try {
       teams = await rpc('admin_teams', { p_token: A.token }) || [];
       if (isSuper() && curTeam && !teams.some(t => t.id === curTeam)) curTeam = null;
       people = await rpc('admin_list', { p_token: A.token, p_team_id: curTeam }) || [];
       if (isSuper() && $('a-admins').classList.contains('on')) admins = await rpc('super_list_admins', { p_token: A.token }) || [];
       renderAdmin(); if (!quiet) toast('Up to date ✨');
+      $('liveTag').className = 'live'; $('liveTag').textContent = '● Live · updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     } catch (e) {
       if (/session/i.test(e.message)) { await logout(); $('adErr').textContent = e.message; }
-      else if (!quiet) toast(e.message);
-    }
+      else { $('liveTag').className = 'live stale'; $('liveTag').textContent = '● Reconnecting…'; if (!quiet) toast(e.message); }
+    } finally { refreshing = false; }
   }
   $('refreshBtn').onclick = () => refresh();
   $('teamSel').onchange = () => { curTeam = Number($('teamSel').value) || null; store.set('santa.team', curTeam || null); refresh(true); };
@@ -606,12 +619,7 @@
     $('sBar').style.width = total ? (spun / total * 100) + '%' : '0';
 
     // pairs
-    const pb = $('pairsBody'); pb.innerHTML = '';
-    const pairs = pairList();
-    if (!pairs.length) pb.append(el('tr', {}, el('td', { colSpan: 6, class: 'muted' }, 'No spins yet.')));
-    pairs.forEach((p, i) => pb.append(el('tr', {},
-      cell(i + 1), allView ? cell(p.team_name) : null, cell(p.name, p.emp_id), el('td', { class: 'arrow' }, '→'),
-      cell(p.drawn_name, p.drawn_emp_id), cell(fmtTime(p.spun_at), null, 'hide-sm'))));
+    renderPairs(allView);
 
     renderPeople();
 
@@ -626,6 +634,51 @@
 
     if (isSuper()) { renderTeams(); renderAdmins(); teamOptions($('naTeam'), curTeam || (teams[0] && teams[0].id), true, '— none —'); }
   }
+  // ----- Pairs table with reset / remove -----
+  const selected = new Set();
+  function renderPairs(allView) {
+    const pb = $('pairsBody'); pb.innerHTML = '';
+    const pairs = pairList();
+    for (const id of [...selected]) if (!pairs.some(p => p.emp_id === id)) selected.delete(id);
+    if (!pairs.length) pb.append(el('tr', {}, el('td', { colSpan: 8, class: 'muted' }, 'No spins yet.')));
+    pairs.forEach((p, i) => {
+      const box = el('input', { type: 'checkbox', checked: selected.has(p.emp_id) });
+      const tr = el('tr', { class: selected.has(p.emp_id) ? 'sel' : '' },
+        el('td', {}, box), cell(i + 1), allView ? cell(p.team_name) : null,
+        cell(p.name, p.emp_id), el('td', { class: 'arrow' }, '→'), cell(p.drawn_name, p.drawn_emp_id),
+        el('td', { class: 'when hide-sm' }, fmtTime(p.spun_at)),
+        el('td', { style: 'white-space:nowrap' },
+          el('button', { title: `${p.name} can spin again; ${p.drawn_name} goes back on the wheel`,
+            onclick: () => adminAction('admin_reset_one', { p_emp_id: p.emp_id },
+              `Reset this pair?\n\n${p.name} → ${p.drawn_name}\n\n${p.name} will be able to log in and spin again, and ${p.drawn_name} goes back on the wheel.`) }, '↩ Reset'),
+          el('button', { class: 'del', title: `Delete ${p.name} from the Secret Santa`,
+            onclick: () => adminAction('admin_delete', { p_emp_id: p.emp_id },
+              `Remove ${p.name} (${p.emp_id}) from the Secret Santa completely?\n\n${p.drawn_name} goes back on the wheel.` +
+              (p.drawn_by_name ? ` ${p.drawn_by_name}, who drew ${p.name}, will get their spin back.` : '')) }, '🗑 Remove')));
+      box.onchange = () => { box.checked ? selected.add(p.emp_id) : selected.delete(p.emp_id); tr.className = box.checked ? 'sel' : ''; paintSel(); };
+      pb.append(tr);
+    });
+    paintSel();
+  }
+  function paintSel() {
+    const n = selected.size, total = pairList().length;
+    $('selCount').textContent = n ? `${n} selected` : '';
+    $('resetSel').disabled = !n;
+    $('selAll').checked = n > 0 && n === total; $('selAll').indeterminate = n > 0 && n < total;
+  }
+  $('selAll').onchange = () => {
+    selected.clear(); if ($('selAll').checked) pairList().forEach(p => selected.add(p.emp_id));
+    renderPairs(isSuper() && !curTeam);
+  };
+  $('resetSel').onclick = async () => {
+    const ids = [...selected]; if (!ids.length) return;
+    if (!confirm(`Reset ${ids.length} pair(s)? Those people can spin again and their drawn names go back on the wheel.`)) return;
+    try {
+      const n = await rpc('admin_reset_many', { p_token: A.token, p_emp_ids: ids });
+      selected.clear(); await refresh(true); toast(`Reset ${n} pair(s) ✅`);
+    } catch (e) { toast(e.message); }
+  };
+
   const pairList = () => people.filter(p => p.has_spun).sort((a, b) => new Date(a.spun_at) - new Date(b.spun_at));
 
   function renderPeople() {
@@ -785,6 +838,7 @@
     A = null; me = null; document.body.classList.remove('is-super');
     store.set('santa.admin', null); store.set('santa.emp', null);
     $('empId').value = ''; $('empErr').textContent = ''; $('adErr').textContent = '';
+    document.querySelector('[data-tab="l-emp"]').click();
     show('loginView');
   }
   $('logoutBtn').onclick = () => { if (!me || !me.has_spun || confirm("Log out? You won't be able to log in again to see this name.")) logout(); };
