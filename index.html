@@ -108,6 +108,10 @@
   .live.stale{color:var(--red)}
   .when{white-space:nowrap;font-size:13px;color:var(--muted)}
   tr.sel td{background:#fff4dc}
+  .preview{margin-top:10px;font-size:13px}
+  .preview .ok{color:var(--green-d)}
+  .preview .bad{color:var(--red-d);background:#fbe3e3;border-radius:10px;padding:8px 10px;margin-top:6px}
+  .preview code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
   .danger{margin-top:18px;padding:12px;border:2px dashed #e7a3a3;border-radius:12px}
 
   .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(3,8,16,.72);backdrop-filter:blur(3px);padding:16px}
@@ -253,12 +257,13 @@
       <div class="note" id="importNoTeam">Choose a team in the <b>Team</b> box at the top first. Participants are always added to one team.</div>
       <div id="importBox">
         <p style="margin-top:0">Adding to team: <b id="importTeam"></b></p>
-        <p class="muted">One person per line: <b>Employee ID</b> then <b>Name</b>, separated by a comma or tab. You can paste two columns straight from Excel. Someone who is already in one other team is added here as their second team (2 teams maximum per person). People already in 2 other teams are skipped. Names of people who are also in another team can only be changed by the super admin.</p>
-        <textarea id="importIn" placeholder="EMP1001, Aarav Sharma&#10;EMP1002, Priya Nair&#10;EMP1003	John Smith"></textarea>
+        <p class="muted">One person per line with an <b>employee ID</b> and a <b>name</b>, in either order. Separate them with a comma, tab or space, or paste the columns straight from Excel. Extra columns, such as department, are ignored. Someone who is already in one other team is added here as their second team (2 teams maximum per person). People already in 2 other teams are skipped. Names of people who are also in another team can only be changed by the super admin.</p>
+        <textarea id="importIn" placeholder="A00000366, Akshat Vashistha&#10;800712693	Aman Anvarbhai Kureshi&#10;A00000294 Aman Sharma&#10;Tanisha Patel, A00000129"></textarea>
         <div class="row">
           <button class="btn" id="importBtn">💾 Save participants</button>
           <span class="muted" id="importCount">0 rows ready</span>
         </div>
+        <div id="importPreview" class="preview"></div>
       </div>
     </div>
 
@@ -790,26 +795,64 @@
     XLSX.writeFile(wb, `Secret Santa pairs - ${label} - ${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
-  // Import
+  // Import: one person per line with an employee ID and a name, in either
+  // order, separated by tab / comma / semicolon / pipe or just spaces.
+  // The ID is the piece that contains a digit and no spaces.
+  const looksLikeId = x => /\d/.test(x) && !/\s/.test(x);
+  const isHeader = line => !/\d/.test(line) && /\b(emp|employee|id|code|name|names)\b/i.test(line);
   function parseImport(txt) {
-    const out = [];
-    txt.split(/\r?\n/).forEach(line => {
-      line = line.trim(); if (!line) return;
-      const parts = line.includes('\t') ? line.split('\t') : line.split(/[,;]/);
-      const id = (parts.shift() || '').trim(), name = parts.join(' ').trim().replace(/\s+/g, ' ');
-      if (!id || !name || /^(emp(loyee)?[\s_]*(id|code|no)?|id|code)$/i.test(id)) return;
-      out.push({ emp_id: id, name });
+    const rows = [], bad = [], seen = new Set(); let dupes = 0;
+    txt.split(/\r?\n/).forEach(raw => {
+      const line = raw.replace(/[   ]/g, ' ').replace(/^﻿/, '').trim();
+      if (!line || isHeader(line)) return;
+      let id = '', name = '';
+      let parts = line.split(/\t|,|;|\|/).map(x => x.trim().replace(/^"|"$/g, '').trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const i = parts.findIndex(looksLikeId);
+        if (i >= 0) {
+          id = parts[i];
+          // the name is the text column with the most words (then the longest), so a short
+          // extra column like a department code isn't mistaken for it
+          const texts = parts.filter((x, j) => j !== i && /\p{L}/u.test(x));
+          name = texts.sort((x, y) => (y.split(/\s+/).length - x.split(/\s+/).length) || (y.length - x.length))[0] || '';
+        }
+      } else {
+        const words = line.split(/\s+/);
+        if (words.length >= 2 && looksLikeId(words[0])) { id = words[0]; name = words.slice(1).join(' '); }
+        else if (words.length >= 2 && looksLikeId(words[words.length - 1])) { id = words.pop(); name = words.join(' '); }
+      }
+      name = name.replace(/\s+/g, ' ').trim();
+      if (!id || !name || !/\p{L}/u.test(name)) { bad.push(line); return; }
+      const k = id.toUpperCase();
+      if (seen.has(k)) { dupes++; return; }
+      seen.add(k); rows.push({ emp_id: id, name });
     });
-    return out;
+    return { rows, bad, dupes };
   }
-  $('importIn').oninput = () => { $('importCount').textContent = parseImport($('importIn').value).length + ' rows ready'; };
+  function paintImport() {
+    const { rows, bad, dupes } = parseImport($('importIn').value), box = $('importPreview');
+    $('importCount').textContent = rows.length + ' rows ready';
+    box.innerHTML = '';
+    if (rows.length) box.append(el('div', { class: 'ok' }, '✓ Will save: ',
+      ...rows.slice(0, 3).flatMap((r, i) => [i ? ', ' : '', el('code', {}, r.emp_id.toUpperCase()), ' ' + r.name]),
+      rows.length > 3 ? ` … and ${rows.length - 3} more` : '', dupes ? ` (${dupes} repeated ID${dupes > 1 ? 's' : ''} ignored)` : ''));
+    if (bad.length) box.append(el('div', { class: 'bad' },
+      `⚠ ${bad.length} line${bad.length > 1 ? 's' : ''} can't be used, because each line needs an employee ID (with at least one number) and a name: `,
+      ...bad.slice(0, 4).flatMap((l, i) => [i ? ', ' : '', el('code', {}, l.length > 40 ? l.slice(0, 40) + '…' : l)]),
+      bad.length > 4 ? ` … and ${bad.length - 4} more` : ''));
+  }
+  $('importIn').oninput = paintImport;
   $('importBtn').onclick = async e => {
-    const rows = parseImport($('importIn').value);
-    if (!rows.length) return toast('Nothing to save. Use: EMPID, Name');
+    const { rows, bad } = parseImport($('importIn').value);
+    if (!rows.length) {
+      paintImport();
+      return toast(bad.length ? 'None of the lines have both an employee ID and a name. See the message under the box.' : 'Paste the names first: one person per line, employee ID and name.');
+    }
+    if (bad.length && !confirm(`Save ${rows.length} people and skip ${bad.length} line(s) that have no employee ID or no name?`)) return;
     busy(e.target, true);
     try {
       const r = await rpc('admin_upsert', { p_token: A.token, p_team_id: curTeam, p_rows: rows });
-      $('importIn').value = ''; $('importCount').textContent = '0 rows ready';
+      $('importIn').value = ''; paintImport();
       await refresh(true);
       toast(`Saved ${r.saved} participants (${r.added} new to this team) 🎄` + (r.skipped.length ? ` · Skipped ${r.skipped.length} already in 2 other teams: ${r.skipped.slice(0, 8).join(', ')}${r.skipped.length > 8 ? '…' : ''}` : ''));
     } catch (err) { toast(err.message); }
