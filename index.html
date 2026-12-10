@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Secret Santa Wheel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;600;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
@@ -15,6 +15,9 @@
   const SUPABASE_URL = 'https://qszpiualicypwcgtqpra.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzenBpdWFsaWN5cHdjZ3RxcHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NzA4NTksImV4cCI6MjExMjI0Njg1OX0.V5C2bdOvc28QxuIjHOqxSna9Kx-Q7GWa-mMrgx_4wfQ';
   const EVENT_TITLE = 'Secret Santa 2026';
+  /* Look employees see first: 'classic' (Christmas wheel) or 'genz' (neon name reel).
+     Everyone can switch with the ✨ button; their choice is remembered in their browser. */
+  const DEFAULT_STYLE = 'classic';
 </script>
 <style>
   :root{--red:#c8102e;--red-d:#7a0a1c;--green:#0f6b3e;--green-d:#0a4128;--gold:#f2c14e;--gold-d:#b8862b;--cream:#fdf6ec;--ink:#2b1a12;--muted:#7a5a4a;--line:#e0cdb5}
@@ -108,6 +111,12 @@
   .live.stale{color:var(--red)}
   .when{white-space:nowrap;font-size:13px;color:var(--muted)}
   tr.sel td{background:#fff4dc}
+  .wish{background:#fff;border:2px dashed var(--gold);border-radius:14px;padding:10px 14px;margin:10px auto;text-align:left;color:var(--ink);font-size:15px;line-height:1.45;max-width:460px;white-space:pre-line;word-break:break-word}
+  .wish b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--red);margin-bottom:4px}
+  .wish.none{color:var(--muted);font-style:italic}
+  .modal .card{max-height:94vh;overflow:auto}
+  .ticker{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);background:var(--cream);color:var(--red-d);border:3px solid var(--gold);border-radius:99px;padding:4px 16px;font-weight:700;font-size:15px;white-space:nowrap;max-width:80%;overflow:hidden;text-overflow:ellipsis;z-index:4;display:none;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .wishcell{font-size:12px;color:var(--muted);max-width:340px;white-space:normal}
   .preview{margin-top:10px;font-size:13px}
   .preview .ok{color:var(--green-d)}
   .preview .bad{color:var(--red-d);background:#fbe3e3;border-radius:10px;padding:8px 10px;margin-top:6px}
@@ -132,7 +141,91 @@
   .super-only{display:none}
   body.is-super .super-only{display:revert}
   body.is-super .teampick.super-only{display:flex}
-  @media (max-width:640px){.hide-sm{display:none}}
+  @media (max-width:640px){.hide-sm{display:none}
+    .corner{top:8px;right:8px;gap:6px}
+    .icon-btn{height:36px;min-width:36px;padding:0 10px;font-size:13px}
+    #vibeBtn .vlong{display:none}
+    #loginView,#empView{padding-top:56px}}
+
+  /* ================= GEN Z MODE ================= */
+  :root{--lime:#c6ff3d;--pink:#ff4fd8;--violet:#7b5cff;--cyan:#3be8ff;--ink2:#0c0716}
+  #vibeBtn{font-weight:700}
+  body.genz{background:#09050f;font-family:'Bricolage Grotesque',Poppins,sans-serif}
+  body.genz::before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;filter:blur(30px);
+    background:radial-gradient(30% 30% at 22% 25%,rgba(123,92,255,.55),transparent 70%),
+               radial-gradient(28% 28% at 78% 30%,rgba(255,79,216,.42),transparent 70%),
+               radial-gradient(32% 32% at 55% 85%,rgba(59,232,255,.30),transparent 70%),
+               radial-gradient(20% 20% at 30% 75%,rgba(198,255,61,.22),transparent 70%);
+    animation:blobs 16s ease-in-out infinite alternate}
+  @keyframes blobs{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(3%,-4%) rotate(8deg)}100%{transform:translate(-4%,3%) rotate(-6deg)}}
+  body.genz .hills{display:none}
+  body.genz h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.04em;text-transform:lowercase;text-shadow:none;
+    background:linear-gradient(90deg,var(--lime),var(--cyan) 45%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;
+    font-size:clamp(38px,6vw,64px)}
+  body.genz .icon-btn{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.07)}
+  body.genz #vibeBtn{background:linear-gradient(90deg,var(--lime),var(--cyan));color:var(--ink2);border:none}
+  /* glass cards on login + modals */
+  body.genz #loginView .card,body.genz .modal .card{background:rgba(20,12,34,.72);color:#fff;border:1px solid rgba(255,255,255,.16);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+  body.genz #loginView .card h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;color:#fff;letter-spacing:-.03em;font-size:30px}
+  body.genz #loginView .muted,body.genz .modal .muted{color:rgba(255,255,255,.7)}
+  body.genz #loginView input{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:#fff}
+  body.genz #loginView input:focus{border-color:var(--lime)}
+  body.genz #loginView .btn,body.genz .modal .btn{background:linear-gradient(90deg,var(--lime),var(--cyan));color:var(--ink2);border-radius:99px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:16px}
+  body.genz #loginView .tabs button{background:rgba(255,255,255,.08);color:#fff}
+  body.genz #loginView .tabs button.on{background:#fff;color:var(--ink2)}
+  body.genz #loginView .err{color:var(--pink)}
+  /* employee screen */
+  body.genz .hello{font-size:17px}
+  body.genz .hello b{color:var(--lime)}
+  body.genz .stage{display:none}
+  body.genz .chip{border-radius:99px;font-family:'Bricolage Grotesque',sans-serif;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2)}
+  body.genz .chip.on{background:var(--lime);border-color:var(--lime);color:var(--ink2)}
+  .reelStage,#gzSpin{display:none}
+  body.genz .reelStage{display:block;position:relative;margin-top:14px}
+  body.genz #gzSpin{display:block}
+  #reel{display:block}
+  #gzSpin{margin:14px auto 0;border:none;border-radius:99px;padding:16px 42px;cursor:pointer;font:800 22px 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;
+    color:var(--ink2);background:linear-gradient(90deg,var(--lime),var(--cyan),var(--pink),var(--lime));background-size:300% 100%;
+    animation:sheen 4s linear infinite;box-shadow:0 0 0 3px rgba(255,255,255,.15),0 10px 40px rgba(198,255,61,.35);transition:transform .15s}
+  #gzSpin:hover:not(:disabled){transform:scale(1.05) rotate(-1deg)}
+  #gzSpin:active:not(:disabled){transform:scale(.96)}
+  #gzSpin:disabled{filter:grayscale(.6);opacity:.6;cursor:default;animation:none}
+  @keyframes sheen{to{background-position:300% 0}}
+  body.genz .result{background:rgba(20,12,34,.75);color:#fff;border:none;backdrop-filter:blur(16px);position:relative;border-radius:22px}
+  body.genz .result::before,body.genz .modal .card::before{content:'';position:absolute;inset:-2px;border-radius:inherit;padding:2px;z-index:-1;
+    background:conic-gradient(from var(--ang,0deg),var(--lime),var(--cyan),var(--violet),var(--pink),var(--lime));animation:spinborder 3s linear infinite;
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  @property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+  @keyframes spinborder{to{--ang:360deg}}
+  body.genz .modal .card{border:none;overflow:visible;position:relative}
+  body.genz .result .name,body.genz .reveal .name{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.04em;
+    background:linear-gradient(90deg,var(--lime),var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  body.genz .countdown{color:var(--pink)}
+  body.genz .tbar{background:rgba(255,255,255,.1)}
+  body.genz .tbar i{background:linear-gradient(90deg,var(--lime),var(--pink))}
+  body.genz .result .btn{background:linear-gradient(90deg,var(--pink),var(--violet));color:#fff;border-radius:99px}
+  body.genz .hint{opacity:.6}
+  /* reveal */
+  .gzMatch{display:none}
+  body.genz .gift{display:none}
+  body.genz .gzMatch{display:inline-block;margin:6px 0 10px;padding:6px 16px;border-radius:99px;font:800 15px 'Bricolage Grotesque',sans-serif;letter-spacing:.06em;
+    background:var(--lime);color:var(--ink2);transform:rotate(-3deg);box-shadow:4px 4px 0 var(--pink)}
+  body.genz .reveal{transition:transform .45s cubic-bezier(.2,1.9,.35,1)}
+  body.genz .reveal .lbl{color:rgba(255,255,255,.75);text-transform:lowercase;letter-spacing:.02em;font-size:16px}
+  body.genz .wish{background:transparent;border:none;padding:4px 0;text-align:center;color:#fff}
+  body.genz .wish b{color:var(--cyan);letter-spacing:.05em}
+  body.genz .wish.none{color:rgba(255,255,255,.65)}
+  .wchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
+  .wchip{padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;
+    animation:chipIn .5s cubic-bezier(.2,1.7,.4,1) both}
+  .wchip:nth-child(3n+1){border-color:var(--lime)}.wchip:nth-child(3n+2){border-color:var(--pink)}.wchip:nth-child(3n){border-color:var(--cyan)}
+  @keyframes chipIn{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+  body.gzflash::after{content:'';position:fixed;inset:0;z-index:65;pointer-events:none;background:#fff;animation:flash .45s ease-out forwards}
+  @keyframes flash{from{opacity:.85}to{opacity:0}}
+  body.gzshake #empView{animation:shake2 .45s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes shake2{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-6px,2px)}40%,60%{transform:translate(6px,-1px)}}
+  @media (prefers-reduced-motion:reduce){body.genz::before,#gzSpin,body.genz .result::before,body.genz .modal .card::before{animation:none}body.gzflash::after{display:none}}
 </style>
 </head>
 <body>
@@ -140,6 +233,7 @@
 <div class="hills"></div>
 
 <div class="corner">
+  <button class="icon-btn" id="vibeBtn" title="Switch the look of the spin">✨ Gen Z mode</button>
   <button class="icon-btn" id="soundBtn" title="Sound on/off">🔔</button>
   <button class="icon-btn" id="logoutBtn" style="display:none">Log out</button>
 </div>
@@ -180,7 +274,7 @@
 <!-- ============ EMPLOYEE ============ -->
 <section class="view" id="empView">
   <h1 class="evt">Secret Santa 2026</h1>
-  <div class="hello">Hi <b id="empName"></b>!<br><span id="helloSub"></span></div>
+  <div class="hello"><span id="hiWord">Hi</span> <b id="empName"></b>!<br><span id="helloSub"></span></div>
   <div class="chips" id="teamChips"></div>
   <div class="stage">
     <svg class="pointer" id="pointer" viewBox="0 0 62 78">
@@ -190,10 +284,14 @@
     </svg>
     <canvas id="wheel"></canvas>
     <button class="hub" id="spinBtn">SPIN<small>press space</small></button>
+    <div class="ticker" id="ticker"></div>
   </div>
-  <div class="result" id="resultBox">You're Secret Santa for<div class="name" id="resultName"></div>
-    <span class="muted">Shh… keep it a secret! 🤫 Note it down: you won't be able to log in again.</span>
-    <span class="countdown">This closes in <b id="countdown">1:00</b></span><div class="tbar"><i id="tbar"></i></div>
+  <div class="reelStage" id="reelStage"><canvas id="reel"></canvas></div>
+  <button id="gzSpin">spin it ✨</button>
+  <div class="result" id="resultBox"><span id="resultLbl">You're Secret Santa for</span><div class="name" id="resultName"></div>
+    <div class="wish" id="resultWish"></div>
+    <span class="muted" id="resultNote">Shh… keep it a secret! 🤫 Note it down: you won't be able to log in again.</span>
+    <span class="countdown"><span id="closesWord">This closes in</span> <b id="countdown">1:00</b></span><div class="tbar"><i id="tbar"></i></div>
     <button class="btn red" id="nextBtn" style="margin-top:10px;display:none"></button></div>
   <div class="hint" id="empHint">Only colleagues from this team are on the wheel, and never yourself.</div>
 </section>
@@ -221,6 +319,7 @@
       <button data-tab="a-pairs" class="on">🎁 Pairs</button>
       <button data-tab="a-people">👥 Participants</button>
       <button data-tab="a-import">➕ Add / import</button>
+      <button data-tab="a-wish">💌 Wish lists</button>
       <button data-tab="a-teams" class="super-only">🏢 Teams</button>
       <button data-tab="a-admins" class="super-only">🧑‍💼 Admins</button>
       <button data-tab="a-settings">🛠 Settings</button>
@@ -232,6 +331,7 @@
         <span class="row" style="margin:0">
           <span class="muted" id="selCount"></span>
           <button class="btn ghost" id="resetSel" disabled>↩ Reset selected</button>
+          <button class="btn gold" id="undoTeam" title="Undo every spin in this team, e.g. after a mock run">⟲ Undo all spins in this team</button>
         </span>
       </div>
       <div class="tbl"><table>
@@ -265,6 +365,20 @@
         </div>
         <div id="importPreview" class="preview"></div>
       </div>
+    </div>
+
+    <div class="pane" id="a-wish">
+      <p class="muted" style="margin-top:0">Upload the Excel or CSV export of your wish-list form. Each giver sees their colleague's wish list as soon as the wheel stops. The employee ID and wish columns are picked automatically from the headers; check them before saving. If someone answered more than once, their last answer is used.</p>
+      <div class="note" id="wishScope"></div>
+      <input type="file" id="wishFile" accept=".xlsx,.xls,.csv">
+      <div id="wishMap" class="grid" style="display:none;margin-top:10px">
+        <div><label class="f" for="wishIdCol">Employee ID column</label><select id="wishIdCol"></select></div>
+        <div><label class="f" for="wishCol">Wish list column</label><select id="wishCol"></select></div>
+        <div><button class="btn" id="wishSave">💾 Save wish lists</button></div>
+      </div>
+      <div id="wishPreview" class="preview"></div>
+      <h3>Who has a wish list</h3>
+      <p class="muted" id="wishStats" style="margin-top:0"></p>
     </div>
 
     <div class="pane" id="a-teams">
@@ -316,11 +430,13 @@
 <div class="modal" id="winModal">
   <div class="card">
     <div class="gift" id="gift"><div class="lid"><div class="bow">🎀</div></div><div class="body"></div></div>
+    <div class="gzMatch">IT'S A MATCH 🫶</div>
     <div class="reveal" id="reveal">
       <div class="lbl">You're Secret Santa for</div>
       <div class="name" id="winName"></div>
       <div class="muted" id="winTeam" style="margin-top:-4px"></div>
-      <p class="muted">Keep it secret, keep it merry! 🤫<br>You can see this name for <b>1 minute</b>, then your login closes.</p>
+      <div class="wish" id="winWish"></div>
+      <p class="muted" id="winNote">Keep it secret, keep it merry! 🤫<br>You can see this name for <b>1 minute</b>, then your login closes.</p>
       <button class="btn" id="okBtn">🎄 Got it!</button>
     </div>
   </div>
@@ -360,6 +476,7 @@
   function show(view) {
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === view));
     $('logoutBtn').style.display = view === 'loginView' ? 'none' : '';
+    $('vibeBtn').style.display = view === 'adminView' ? 'none' : '';
     if (view === 'empView') sizeWheel();
   }
   function wireTabs() {
@@ -397,7 +514,27 @@
     g.gain.setValueAtTime(vol, a.currentTime + start); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + start + dur);
     o.connect(g).connect(a.destination); o.start(a.currentTime + start); o.stop(a.currentTime + start + dur + .02);
   }
-  const tick = () => { if (soundOn) tone(1700, 0, .035, .06, 'triangle'); };
+  const tick = () => { if (soundOn) tone(GZ() ? 2300 : 1700, 0, .03, GZ() ? .045 : .06, 'triangle'); };
+  // Gen Z sounds: an airy whoosh when the reel starts, a bass drop + sparkle on the match
+  function whoosh() {
+    const a = ac(); if (!a || !soundOn) return;
+    const len = a.sampleRate * .9, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(300, a.currentTime); f.frequency.exponentialRampToValueAtTime(4000, a.currentTime + .7);
+    g.gain.setValueAtTime(.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(.18, a.currentTime + .15); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + .9);
+    src.connect(f).connect(g).connect(a.destination); src.start();
+  }
+  function drop() {
+    const a = ac(); if (!a || !soundOn) return;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(150, a.currentTime); o.frequency.exponentialRampToValueAtTime(42, a.currentTime + .5);
+    g.gain.setValueAtTime(.5, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + .9);
+    o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 1);
+    [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, .08 + i * .07, .35, .07, 'square'); tone(f * 2, .08 + i * .07, .25, .03); });
+  }
+  const buzz = pat => { try { navigator.vibrate && navigator.vibrate(pat); } catch (e) {} };
   function jingle() { // Jingle Bells (1857, public domain)
     if (!soundOn) return;
     const E = 659, G = 784, C = 523, D = 587; let t = 0;
@@ -407,6 +544,21 @@
   const paintSound = () => $('soundBtn').textContent = soundOn ? '🔔' : '🔕';
   $('soundBtn').onclick = () => { soundOn = !soundOn; store.set('santa.sound', soundOn ? 'on' : 'off', localStorage); paintSound(); };
   paintSound();
+
+  /* ---------- Look: classic wheel or Gen Z reel ---------- */
+  let style = store.get('santa.style', localStorage) || DEFAULT_STYLE;
+  const GZ = () => style === 'genz';
+  const say = (classic, genz) => GZ() ? genz : classic;
+  function applyStyle() {
+    document.body.classList.toggle('genz', GZ());
+    $('vibeBtn').innerHTML = GZ() ? '🎄<span class="vlong"> Classic mode</span>' : '✨<span class="vlong"> Gen Z mode</span>';
+    if ($('empView').classList.contains('on')) { sizeWheel(); paintEmpState(); }
+  }
+  $('vibeBtn').onclick = () => {
+    if (spinning) return;
+    style = GZ() ? 'classic' : 'genz'; store.set('santa.style', style, localStorage); applyStyle();
+    toast(GZ() ? 'gen z mode: on ✨' : 'Classic mode 🎄');
+  };
 
   /* =====================================================
      EMPLOYEE
@@ -455,12 +607,21 @@
   function paintEmpState() {
     const t = curT(); if (!t) return;
     const done = t.has_spun, left = leftOf(t), multi = me.teams.length > 1;
-    $('spinBtn').disabled = done;
+    $('spinBtn').disabled = done || spinning;
     $('spinBtn').innerHTML = done ? 'DONE<small>one spin each</small>' : 'SPIN<small>press space</small>';
+    $('gzSpin').disabled = done || spinning;
+    $('gzSpin').textContent = done ? 'done ✅' : spinning ? 'spinning… 👀' : 'spin it ✨';
+    $('hiWord').textContent = say('Hi', 'hey');
+    $('closesWord').textContent = say('This closes in', 'self-destructs in 💣');
+    $('resultLbl').textContent = say("You're Secret Santa for", 'your giftee 🎯');
+    $('resultNote').textContent = say("Shh… keep it a secret! 🤫 Note it down: you won't be able to log in again.", "note it down. you can't log back in after this 🫡");
     $('helloSub').textContent = multi
-      ? (done ? `Your ${t.team_name} spin is done 🎁` : `You're in ${me.teams.length} teams, so you get one spin in each. Now spinning for: ${t.team_name} 🎁`)
-      : (done ? 'You have already had your spin 🎁' : `Spin the wheel to find out who you're gifting in ${t.team_name} 🎁`);
+      ? (done ? say(`Your ${t.team_name} spin is done 🎁`, `${t.team_name}: done ✅`)
+              : say(`You're in ${me.teams.length} teams, so you get one spin in each. Now spinning for: ${t.team_name} 🎁`, `${me.teams.length} teams = ${me.teams.length} spins 🔥 rn: ${t.team_name}`))
+      : (done ? say('You have already had your spin 🎁', 'you already spun. no take-backs 🫡')
+              : say(`Spin the wheel to find out who you're gifting in ${t.team_name} 🎁`, `spin to find out who you're gifting 👀`));
     const showing = done && left > 0 && !!t.drawn_name;
+    if (showing) paintWish($('resultWish'), t.drawn_wish);
     const changed = $('resultBox').classList.contains('on') !== showing;
     $('resultBox').classList.toggle('on', showing);
     if (changed) sizeWheel();
@@ -468,15 +629,16 @@
     if (showing) { $('countdown').textContent = fmtLeft(left); $('tbar').style.width = Math.min(100, left / 60 * 100) + '%'; }
     const next = me.teams.find(x => !x.has_spun && x.team_id !== cur);
     $('nextBtn').style.display = showing && next ? '' : 'none';
-    if (next) { $('nextBtn').textContent = `🎡 Now spin for ${next.team_name}`; $('nextBtn').onclick = () => selectTeam(next.team_id); }
+    if (next) { $('nextBtn').textContent = say(`🎡 Now spin for ${next.team_name}`, `next: spin for ${next.team_name} →`); $('nextBtn').onclick = () => selectTeam(next.team_id); }
     $('empHint').style.display = done ? 'none' : '';
+    $('empHint').textContent = say('Only colleagues from this team are on the wheel, and never yourself.', "only your team's on here. not you tho 🫡");
     paintChips();
   }
   // Every second: update the countdowns. When a result's minute is up it is
   // hidden; when every spin is done and every minute is up, log out.
   function tickTimers() {
     if (!me) return;
-    for (const t of me.teams) if (t.has_spun && leftOf(t) <= 0) t.drawn_name = null;
+    for (const t of me.teams) if (t.has_spun && leftOf(t) <= 0) { t.drawn_name = null; t.drawn_wish = null; }
     const allDone = me.teams.every(t => t.has_spun && leftOf(t) <= 0);
     if (allDone && !spinning) {
       clearInterval(cdT); $('winModal').classList.remove('show');
@@ -495,15 +657,22 @@
   const wheel = $('wheel'), ctx = wheel.getContext('2d');
   const palette = [{ bg: '#c8102e', fg: '#fff' }, { bg: '#0f6b3e', fg: '#fff' }, { bg: '#f2c14e', fg: '#5a1a00' }, { bg: '#fdf6ec', fg: '#8a1020' }];
   let off = document.createElement('canvas'), list = [], rot = 0, spinning = false, S = 0, dpr = 1;
+  const reel = $('reel'), rctx = reel.getContext('2d');
+  let rpos = 0, rprev = 0, rlast = 0, rspeed = 0, rIdx = -1;
 
   function sizeWheel() {
     // leave room for the team buttons and the result box when they are showing
-    const reserve = 250 + (me && me.teams.length > 1 ? 70 : 0) + ($('resultBox').classList.contains('on') ? 230 : 0);
+    const reserve = 250 + (me && me.teams.length > 1 ? 70 : 0) + ($('resultBox').classList.contains('on') ? 330 : 0);
     const css = Math.max(240, Math.min(innerWidth - 32, innerHeight - reserve, 660));
     dpr = Math.min(devicePixelRatio || 1, 2);
     wheel.style.width = wheel.style.height = css + 'px';
     wheel.width = wheel.height = S = Math.round(css * dpr);
     buildWheel();
+    // Gen Z reel: a tall glass panel
+    const rw = Math.max(280, Math.min(innerWidth - 32, 560));
+    const rh = Math.max(250, Math.min(innerHeight - reserve - 60, 500));
+    reel.style.width = rw + 'px'; reel.style.height = rh + 'px';
+    reel.width = Math.round(rw * dpr); reel.height = Math.round(rh * dpr);
   }
   function fitText(c, t, w) {
     if (c.measureText(t).width <= w) return t;
@@ -526,19 +695,23 @@
       return;
     }
     const seg = TAU / n, fs = Math.max(7 * dpr, Math.min(22 * dpr, seg * r * .55, S / 26));
+    const labels = seg * r >= 6.5 * dpr;  // with very many names the slices are too thin for text
+    $('ticker').style.display = (n > 100 || !labels) ? 'block' : 'none';
+    $('ticker').textContent = list[idxAt(rot)] || '';
     for (let i = 0; i < n; i++) {
       let p = palette[i % 4]; if (n > 1 && i === n - 1 && i % 4 === 0) p = palette[1];
       c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i * seg, (i + 1) * seg); c.closePath(); c.fillStyle = p.bg; c.fill();
       if (n > 1) { c.strokeStyle = 'rgba(90,20,10,.25)'; c.lineWidth = Math.max(1, S / 900); c.stroke(); }
       c.save(); c.rotate((i + .5) * seg); c.fillStyle = p.fg; c.textAlign = 'right'; c.textBaseline = 'middle';
-      c.font = `600 ${fs}px Poppins, sans-serif`; c.fillText(fitText(c, list[i], r * .64), r - 12 * dpr, 0); c.restore();
+      if (labels) { c.font = `600 ${fs}px Poppins, sans-serif`; c.fillText(fitText(c, list[i], r * .64), r - 12 * dpr, 0); }
+      c.restore();
     }
     const sh = c.createRadialGradient(0, 0, r * .2, 0, 0, r);
     sh.addColorStop(0, 'rgba(255,255,255,.18)'); sh.addColorStop(1, 'rgba(0,0,0,.18)');
     c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = sh; c.fill();
   }
   function drawWheel(now) {
-    if (!S || !$('empView').classList.contains('on')) return;
+    if (!S || GZ() || !$('empView').classList.contains('on')) return;
     const R = S / 2; ctx.clearRect(0, 0, S, S);
     ctx.save(); ctx.translate(R, R); ctx.rotate(rot); ctx.drawImage(off, -R, -R); ctx.restore();
     const bulbs = 28, lr = R * .957, step = Math.floor(now / (spinning ? 90 : 500));
@@ -554,7 +727,7 @@
   let lastIdx = -1;
   function tickCheck() {
     const i = idxAt(rot);
-    if (i !== lastIdx) { lastIdx = i; tick(); const p = $('pointer'); p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick'); }
+    if (i !== lastIdx) { lastIdx = i; tick(); const p = $('pointer'); p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick'); $('ticker').textContent = list[i] || ''; }
   }
   // The wheel starts turning at once; the database picks the name; then the
   // wheel slows down and stops exactly on it.
@@ -562,6 +735,7 @@
     const team = curT();
     if (spinning || !team || team.has_spun || document.querySelector('.modal.show')) return;
     if (ac() && actx.state === 'suspended') actx.resume();
+    if (GZ()) return spinReel(team);
     spinning = true; $('spinBtn').disabled = true; paintChips();
     let v = 0, result = null, err = null, decel = null;
     const VMAX = .018, t0 = performance.now(); let last = t0;
@@ -570,21 +744,136 @@
       const dt = Math.min(50, now - last); last = now;
       if (!decel) {
         v = Math.min(VMAX, v + dt * .00004); rot += v * dt; tickCheck();
-        if (err) { spinning = false; toast(err.message); enterEmployee(me.emp_id).catch(e => { logout(); $('empErr').textContent = e.message; }); return; }
+        if (err) return spinFailed(err);
         if (result && v >= VMAX && now - t0 > 1500) decel = planStop(result.drawn_name, v, now);
         return requestAnimationFrame(step);
       }
       const p = Math.min(1, (now - decel.t0) / decel.dur);
       rot = decel.start + decel.delta * (1 - Math.pow(1 - p, 3)); tickCheck();
       if (p < 1) return requestAnimationFrame(step);
-      rot = mod(rot, TAU); spinning = false;
-      team.has_spun = true; team.drawn_name = result.drawn_name;
-      team.deadline = Date.now() + (result.seconds_left ?? 60) * 1000;
-      reveal(result.drawn_name, me.teams.length > 1 ? `in ${team.team_name}` : '');
-      paintEmpState();
+      rot = mod(rot, TAU); landed(team, result);
     }
     requestAnimationFrame(step);
   }
+  function spinFailed(err) {
+    spinning = false; toast(err.message);
+    enterEmployee(me.emp_id).catch(e => { logout(); $('empErr').textContent = e.message; });
+  }
+  function landed(team, result) {
+    spinning = false;
+    team.has_spun = true; team.drawn_name = result.drawn_name; team.drawn_wish = result.drawn_wish || null;
+    team.deadline = Date.now() + (result.seconds_left ?? 60) * 1000;
+    reveal(result.drawn_name, me.teams.length > 1 ? `in ${team.team_name}` : '', result.drawn_wish);
+    paintEmpState();
+  }
+
+  /* ---------- Gen Z reel ----------
+     Names scroll past like a feed: fast enough to blur and glitch, then the
+     reel eases out, overshoots a little and snaps onto the pick. As with the
+     wheel, the database picks the name; the reel only shows it. Because the
+     reel is just a list, the pick is moved to the slot where the reel will
+     naturally stop (far below the visible rows), so every stop takes the same
+     satisfying ~4 seconds however many names there are. */
+  const EMO = ['🦄','🍓','🧃','🛹','🎧','🪩','🧸','🌈','🍕','🐸','👾','🌮','🫧','🍒','🎮','🐼','🌻','🍩','🦋','🥑','🪐','🐙','🍉','💿'];
+  const hashStr = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); };
+  const easeOutBack = (p, c1 = 1.15) => { const c3 = c1 + 1, q = p - 1; return 1 + c3 * q * q * q + c1 * q * q; };
+  const BACK_SLOPE = 3 * 2.15 - 2 * 1.15;   // easeOutBack'(0): matches the cruising speed so there is no jolt
+  const ridx = () => list.length ? mod(Math.round(rpos), list.length) : -1;
+  function rTick() {
+    const i = ridx();
+    if (i !== rIdx) { rIdx = i; tick(); if (rspeed < .012) buzz(8); }
+  }
+  function spinReel(team) {
+    spinning = true; paintEmpState(); whoosh(); buzz(15);
+    let v = 0, result = null, err = null, dec = null;
+    const VMAX = .045, t0 = performance.now(); let last = t0;   // items per ms (45 names a second)
+    rpc('emp_spin', { p_emp_id: me.emp_id, p_team_id: team.team_id }).then(d => result = d, e => err = e);
+    function step(now) {
+      const dt = Math.min(50, now - last); last = now;
+      if (!dec) {
+        v = Math.min(VMAX, v + dt * .00011); rpos += v * dt; rTick();
+        if (err) return spinFailed(err);
+        if (result && v >= VMAX && now - t0 > 1300) dec = planReelStop(result.drawn_name, v, now);
+        return requestAnimationFrame(step);
+      }
+      const p = Math.min(1, (now - dec.t0) / dec.dur);
+      rpos = dec.start + dec.delta * easeOutBack(p); rTick();
+      if (p < 1) return requestAnimationFrame(step);
+      rpos = dec.start + dec.delta; landed(team, result);
+    }
+    requestAnimationFrame(step);
+  }
+  function planReelStop(name, v, now) {
+    if (!list.length) list = [name];
+    const n = list.length, wanted = v * 4300 / BACK_SLOPE;
+    const end = Math.round(rpos + wanted), t = mod(end, n), at = list.indexOf(name);
+    if (at < 0) list[t] = name; else if (at !== t) { const x = list[t]; list[t] = list[at]; list[at] = x; }
+    buildWheel();
+    return { start: rpos, delta: end - rpos, dur: BACK_SLOPE * (end - rpos) / v, t0: now };
+  }
+  function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function drawReel(now) {
+    if (!GZ() || !$('empView').classList.contains('on') || !reel.width) return;
+    const c = rctx, W = reel.width, H = reel.height, d = dpr, row = 64 * d, n = list.length, cy = H / 2;
+    const vel = Math.abs(rpos - rprev) / Math.max(1, now - rlast); rprev = rpos; rlast = now;
+    rspeed = rspeed * .75 + vel * .25;
+    const blur = Math.min(1, rspeed / .03);
+    c.clearRect(0, 0, W, H);
+    // glass panel
+    rrect(c, 2 * d, 2 * d, W - 4 * d, H - 4 * d, 26 * d);
+    c.fillStyle = 'rgba(255,255,255,.055)'; c.fill();
+    c.lineWidth = 1.5 * d; c.strokeStyle = 'rgba(255,255,255,.16)'; c.stroke();
+    // the highlight bar the pick lands in
+    const pulse = spinning ? .5 + .5 * Math.sin(now / 90) : .5 + .5 * Math.sin(now / 600);
+    const bh = row * .92, bx = 14 * d, bw = W - 28 * d;
+    const g = c.createLinearGradient(bx, 0, bx + bw, 0);
+    g.addColorStop(0, '#c6ff3d'); g.addColorStop(.55, '#3be8ff'); g.addColorStop(1, '#ff4fd8');
+    c.save(); c.shadowColor = 'rgba(255,79,216,.8)'; c.shadowBlur = (18 + 22 * pulse) * d;
+    rrect(c, bx, cy - bh / 2, bw, bh, bh / 2); c.fillStyle = g; c.fill(); c.restore();
+    // arrows
+    c.fillStyle = '#c6ff3d';
+    const ax = 4 * d + 3 * d * pulse;
+    c.beginPath(); c.moveTo(ax, cy - 9 * d); c.lineTo(ax + 11 * d, cy); c.lineTo(ax, cy + 9 * d); c.fill();
+    c.beginPath(); c.moveTo(W - ax, cy - 9 * d); c.lineTo(W - ax - 11 * d, cy); c.lineTo(W - ax, cy + 9 * d); c.fill();
+    if (!n) {
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `700 ${20 * d}px "Bricolage Grotesque", Poppins, sans-serif`; c.fillText('nobody left on here 🫠', W / 2, cy);
+      return;
+    }
+    c.save(); rrect(c, 2 * d, 2 * d, W - 4 * d, H - 4 * d, 26 * d); c.clip();
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const half = Math.ceil(H / row / 2) + 1, base = Math.round(rpos);
+    for (let i = base - half; i <= base + half; i++) {
+      const y = cy + (i - rpos) * row, dist = Math.abs(y - cy) / row;
+      if (dist > half) continue;
+      const name = list[mod(i, n)], center = dist < .5;
+      const scale = center ? 1.08 : 1 - Math.min(dist, 3) * .07;
+      const alpha = center ? 1 : Math.max(.12, 1 - dist * .3);
+      c.font = `800 ${Math.round(25 * d * scale)}px "Bricolage Grotesque", Poppins, sans-serif`;
+      const label = fitText(c, `${EMO[hashStr(name) % EMO.length]}  ${name}`, bw - 40 * d);
+      if (blur > .12) {   // motion blur: ghost copies along the scroll direction
+        c.globalAlpha = alpha * .22 * blur; c.fillStyle = '#fff';
+        for (const k of [-.45, -.25, .25, .45]) c.fillText(label, W / 2, y + k * row * blur);
+      }
+      if (blur > .25) {   // glitch: pink / cyan channel split
+        const sh = 4 * d * blur;
+        c.globalAlpha = alpha * .7; c.fillStyle = '#ff4fd8'; c.fillText(label, W / 2 - sh, y);
+        c.fillStyle = '#3be8ff'; c.fillText(label, W / 2 + sh, y);
+      }
+      c.globalAlpha = alpha; c.fillStyle = center ? '#0c0716' : '#ffffff';
+      c.fillText(label, W / 2, y + (blur > .25 && Math.random() < .08 ? (Math.random() - .5) * 6 * d : 0));
+    }
+    c.restore(); c.globalAlpha = 1;
+    // fade the top and bottom edges out
+    c.save(); c.globalCompositeOperation = 'destination-out';
+    const fh = H * .28;
+    let fg = c.createLinearGradient(0, 0, 0, fh); fg.addColorStop(0, 'rgba(0,0,0,1)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = fg; c.fillRect(0, 0, W, fh);
+    fg = c.createLinearGradient(0, H - fh, 0, H); fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,1)');
+    c.fillStyle = fg; c.fillRect(0, H - fh, W, fh);
+    c.restore();
+  }
+  $('gzSpin').onclick = spin;
   function planStop(name, v, now) {
     let idx = list.indexOf(name);
     if (idx < 0) { idx = Math.floor(Math.random() * (list.length + 1)); list.splice(idx, 0, name); buildWheel(); }
@@ -594,9 +883,38 @@
     const delta = base + TAU * Math.max(1, Math.round((wanted - base) / TAU));
     return { start: rot, delta, dur: 3 * delta / v, t0: now };
   }
-  function reveal(name, teamLine) {
+  // Gen Z: turn "Watch, perfume, 1. Hoodie 2. Mug" into separate tags
+  const wishChips = w => w.split(/\n|;|,|\s\/\s|\s+(?=\d+[.)]\s)/).map(x => x.replace(/^\s*\d+[.)]\s*/, '').replace(/[.\s]+$/, '').trim()).filter(x => x.length > 1).slice(0, 8);
+  function paintWish(box, wish) {
+    const key = style + '|' + (wish || '');
+    if (box.dataset.key === key) return;   // unchanged: don't restart the animations
+    box.dataset.key = key;
+    box.innerHTML = '';
+    box.className = 'wish' + (wish ? '' : ' none');
+    if (GZ()) {
+      box.append(el('b', {}, '📝 their wishlist'));
+      if (!wish) return box.append("they didn't drop a wishlist. freestyle it 🎨");
+      const chips = wishChips(wish);
+      box.append(chips.length > 1 ? el('div', { class: 'wchips' }, chips.map((x, i) => el('span', { class: 'wchip', style: `animation-delay:${.35 + i * .08}s` }, x))) : wish);
+      return;
+    }
+    box.append(el('b', {}, '💌 Their wish list'), wish ? wish : "They didn't share a wish list. Surprise them! 🎁");
+  }
+  function reveal(name, teamLine, wish) {
     $('winName').textContent = name; $('winTeam').textContent = teamLine || '';
+    paintWish($('winWish'), wish);
     const gift = $('gift'), rev = $('reveal'); gift.className = 'gift'; rev.className = 'reveal';
+    $('reveal').querySelector('.lbl').textContent = say("You're Secret Santa for", "you're secret santa for");
+    $('okBtn').textContent = say('🎄 Got it!', 'bet 🤝');
+    $('winNote').innerHTML = say('Keep it secret, keep it merry! 🤫<br>You can see this name for <b>1 minute</b>, then your login closes.',
+      'no spoilers bestie 🤫<br>screenshot-free zone. this self-destructs in <b>1 min</b> 💣');
+    if (GZ()) {
+      document.body.classList.add('gzflash', 'gzshake'); buzz([25, 40, 120]); drop();
+      setTimeout(() => document.body.classList.remove('gzflash', 'gzshake'), 500);
+      $('winModal').classList.add('show');
+      setTimeout(() => { rev.classList.add('on'); confetti(); }, 120);
+      return;
+    }
     $('winModal').classList.add('show');
     requestAnimationFrame(() => gift.classList.add('shake'));
     setTimeout(() => { gift.classList.add('open'); rev.classList.add('on'); confetti(); jingle(); }, 750);
@@ -684,7 +1002,9 @@
 
     // danger zone
     $('dangerTeam').textContent = tname || 'choose a team first';
-    $('resetAll').disabled = $('clearAll').disabled = !curTeam;
+    $('resetAll').disabled = $('clearAll').disabled = $('undoTeam').disabled = !curTeam;
+    $('undoTeam').title = curTeam ? `Undo every spin in ${tname}, e.g. after a mock run` : 'Choose a team in the Team box at the top first';
+    paintWishTab(tname);
 
     if (isSuper()) { renderTeams(); renderAdmins(); teamOptions($('naTeam'), curTeam || (teams[0] && teams[0].id), true, '— none —'); }
   }
@@ -700,7 +1020,8 @@
       const box = el('input', { type: 'checkbox', checked: selected.has(key(p)) });
       const tr = el('tr', { class: selected.has(key(p)) ? 'sel' : '' },
         el('td', {}, box), cell(i + 1), allView ? cell(p.team_name) : null,
-        cell(p.name, p.emp_id + (p.also_in ? ` · also in ${p.also_in}` : '')), el('td', { class: 'arrow' }, '→'), cell(p.drawn_name, p.drawn_emp_id),
+        cell(p.name, p.emp_id + (p.also_in ? ` · also in ${p.also_in}` : '')), el('td', { class: 'arrow' }, '→'),
+        el('td', {}, el('b', {}, p.drawn_name), el('div', { class: 'muted' }, p.drawn_emp_id), p.drawn_wish ? el('div', { class: 'wishcell', title: p.drawn_wish }, '💌 ' + (p.drawn_wish.length > 70 ? p.drawn_wish.slice(0, 70) + '…' : p.drawn_wish)) : null),
         el('td', { class: 'when hide-sm' }, fmtTime(p.spun_at)),
         el('td', { style: 'white-space:nowrap' },
           el('button', { title: `${p.name} can spin again; ${p.drawn_name} goes back on the wheel`,
@@ -752,7 +1073,7 @@
       }
       act.append(el('button', { class: 'del', title: `Remove from ${p.team_name}`, onclick: () => adminAction('admin_delete', { p_emp_id: p.emp_id, p_team_id: p.team_id },
         `Remove ${p.name} (${p.emp_id}) from ${p.team_name}?` + (p.also_in ? ` They stay in ${p.also_in}.` : '') + (p.drawn_by_name ? ` ${p.drawn_by_name} drew them and will get their spin back.` : '')) }, '🗑'));
-      body.append(el('tr', {}, cell(p.emp_id), cell(p.name, p.also_in ? `also in ${p.also_in}` : null), allView ? cell(p.team_name) : null, el('td', {}, pill),
+      body.append(el('tr', {}, cell(p.emp_id), cell(p.name, [p.also_in ? `also in ${p.also_in}` : '', p.wishlist ? '💌 wish list added' : ''].filter(Boolean).join(' · ') || null), allView ? cell(p.team_name) : null, el('td', {}, pill),
         cell(p.drawn_name), cell(p.drawn_by_name, null, 'hide-sm'), act));
     });
   }
@@ -778,9 +1099,10 @@
     const when = t => t ? new Date(t) : '';
     const pairs = pairList().map((p, i) => ({
       '#': i + 1, 'Team': p.team_name, 'Secret Santa (Emp ID)': p.emp_id, 'Secret Santa (Name)': p.name,
-      'Gives a gift to (Emp ID)': p.drawn_emp_id, 'Gives a gift to (Name)': p.drawn_name, 'Spun at': when(p.spun_at) }));
+      'Gives a gift to (Emp ID)': p.drawn_emp_id, 'Gives a gift to (Name)': p.drawn_name,
+      "Receiver's wish list": p.drawn_wish || '', 'Spun at': when(p.spun_at) }));
     const all = people.map(p => ({
-      'Team': p.team_name, 'Emp ID': p.emp_id, 'Name': p.name,
+      'Team': p.team_name, 'Emp ID': p.emp_id, 'Name': p.name, 'Wish list': p.wishlist || '',
       'Status': !p.has_spun ? 'Not spun yet' : p.seconds_left > 0 ? 'Viewing result' : 'Done, login closed',
       'Drew (Emp ID)': p.drawn_emp_id || '', 'Drew (Name)': p.drawn_name || '',
       'Drawn by (Emp ID)': p.drawn_by_emp_id || '', 'Drawn by (Name)': p.drawn_by_name || '', 'Spun at': when(p.spun_at) }));
@@ -789,8 +1111,8 @@
       ws['!cols'] = widths.map(w => ({ wch: w })); return ws;
     };
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet(pairs, [5, 18, 20, 28, 22, 28, 20]), 'Pairs');
-    XLSX.utils.book_append_sheet(wb, sheet(all, [18, 14, 28, 20, 16, 28, 18, 28, 20]), 'All participants');
+    XLSX.utils.book_append_sheet(wb, sheet(pairs, [5, 18, 20, 28, 22, 28, 60, 20]), 'Pairs');
+    XLSX.utils.book_append_sheet(wb, sheet(all, [18, 14, 28, 60, 20, 16, 28, 18, 28, 20]), 'All participants');
     const label = (curTeam ? teamName(curTeam) : 'All teams').replace(/[^\p{L}\p{N} _.-]/gu, '');
     XLSX.writeFile(wb, `Secret Santa pairs - ${label} - ${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
@@ -855,6 +1177,77 @@
       $('importIn').value = ''; paintImport();
       await refresh(true);
       toast(`Saved ${r.saved} participants (${r.added} new to this team) 🎄` + (r.skipped.length ? ` · Skipped ${r.skipped.length} already in 2 other teams: ${r.skipped.slice(0, 8).join(', ')}${r.skipped.length > 8 ? '…' : ''}` : ''));
+    } catch (err) { toast(err.message); }
+    busy(e.target, false);
+  };
+
+  // Undo every spin in the current team (e.g. after a mock run)
+  $('undoTeam').onclick = () => adminAction('admin_reset_all', { p_team_id: curTeam },
+    `Undo ALL spins in ${teamName(curTeam)}?\n\nEvery pair in this team is cleared and everyone in it can log in and spin again. Use this after a mock run.`);
+
+  // ----- Wish lists: upload the form's Excel / CSV export -----
+  let wishHeaders = [], wishRows = [];
+  function paintWishTab(tname) {
+    $('wishScope').textContent = isSuper()
+      ? (curTeam ? `Saving wish lists for people in ${tname}.` : 'Saving wish lists for everyone, in all teams.')
+      : `Saving wish lists for people in your team, ${tname || A.team_name}.`;
+    const have = new Map();
+    people.forEach(p => have.set(p.emp_id, p));
+    const list = [...have.values()], missing = list.filter(p => !p.wishlist);
+    $('wishStats').textContent = list.length
+      ? `${list.length - missing.length} of ${list.length} people have a wish list.` +
+        (missing.length ? ` Missing: ${missing.slice(0, 15).map(p => p.name).join(', ')}${missing.length > 15 ? ` and ${missing.length - 15} more` : ''}.` : ' Everyone is covered 🎉')
+      : 'No participants yet.';
+  }
+  $('wishFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (!window.XLSX) return toast('Excel library did not load. Check your internet connection.');
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+      const hi = rows.findIndex(r => r.filter(c => String(c).trim()).length >= 2);
+      if (hi < 0) throw new Error('the first sheet looks empty');
+      wishHeaders = rows[hi].map((h, i) => String(h).trim() || `Column ${XLSX.utils.encode_col(i)}`);
+      wishRows = rows.slice(hi + 1).filter(r => r.some(c => String(c).trim()));
+      const fill = sel => { sel.innerHTML = ''; wishHeaders.forEach((h, i) => sel.append(el('option', { value: i }, `${XLSX.utils.encode_col(i)}: ${h.length > 60 ? h.slice(0, 60) + '…' : h}`))); };
+      fill($('wishIdCol')); fill($('wishCol'));
+      // guess the columns from the headers, then from the contents
+      let idc = wishHeaders.findIndex(h => /emp(loyee)?\.?\s*(id|code|no|number)/i.test(h));
+      if (idc < 0) idc = wishHeaders.findIndex((h, i) => wishRows.filter(r => looksLikeId(String(r[i] || '').trim())).length > wishRows.length * .6);
+      let wc = wishHeaders.findIndex(h => /receive|wish|gift|like to/i.test(h));
+      if (wc < 0) { let best = -1; wishHeaders.forEach((h, i) => { if (i === idc) return; const avg = wishRows.reduce((n, r) => n + String(r[i] || '').length, 0) / (wishRows.length || 1); if (avg > best) { best = avg; wc = i; } }); }
+      $('wishIdCol').value = Math.max(0, idc); $('wishCol').value = Math.max(0, wc);
+      $('wishMap').style.display = '';
+      paintWishPreview();
+    } catch (err) { toast('Could not read that file: ' + err.message); }
+  };
+  const wishItems = () => {
+    const i = +$('wishIdCol').value, j = +$('wishCol').value;
+    return wishRows.map(r => ({ emp_id: String(r[i] ?? '').trim(), wish: String(r[j] ?? '').trim() })).filter(x => x.emp_id && x.wish);
+  };
+  function paintWishPreview(result) {
+    const items = wishItems(), box = $('wishPreview'); box.innerHTML = '';
+    if (!wishRows.length) return;
+    const known = new Set(people.map(p => p.emp_id));
+    const ids = new Set(items.map(x => x.emp_id.toUpperCase()));
+    const matched = [...ids].filter(id => known.has(id)).length;
+    box.append(el('div', { class: 'ok' }, `✓ ${items.length} answers in the file (${ids.size} different employee IDs). ${matched} of them match people shown in this dashboard. Example: `,
+      ...items.slice(0, 2).flatMap((x, k) => [k ? ' · ' : '', el('code', {}, x.emp_id), ' ' + (x.wish.length > 60 ? x.wish.slice(0, 60) + '…' : x.wish)])));
+    if (result) {
+      const lines = [`💾 Saved ${result.saved} wish list${result.saved === 1 ? '' : 's'}.`];
+      if (result.not_found.length) lines.push(`${result.not_found.length} employee ID${result.not_found.length > 1 ? 's are' : ' is'} not in the Secret Santa yet (add them first, then upload again): ${result.not_found.slice(0, 12).join(', ')}${result.not_found.length > 12 ? '…' : ''}`);
+      if (result.not_in_team.length) lines.push(`${result.not_in_team.length} belong to other teams and were left alone: ${result.not_in_team.slice(0, 12).join(', ')}${result.not_in_team.length > 12 ? '…' : ''}`);
+      box.append(el('div', { class: result.not_found.length ? 'bad' : 'ok', style: 'margin-top:6px' }, lines.join(' ')));
+    }
+  }
+  $('wishIdCol').onchange = $('wishCol').onchange = () => paintWishPreview();
+  $('wishSave').onclick = async e => {
+    const items = wishItems();
+    if (!items.length) return toast('No rows with both an employee ID and a wish in those columns.');
+    busy(e.target, true);
+    try {
+      const r = await rpc('admin_set_wishes', { p_token: A.token, p_team_id: curTeam, p_rows: items });
+      await refresh(true); paintWishPreview(r); toast(`Saved ${r.saved} wish lists 💌`);
     } catch (err) { toast(err.message); }
     busy(e.target, false);
   };
@@ -950,34 +1343,38 @@
     [bg, fx].forEach(c => { c.width = innerWidth; c.height = innerHeight; });
     flakes = Array.from({ length: Math.round(innerWidth / 12) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 2.6 + .6, v: Math.random() * .6 + .3, w: Math.random() * TAU }));
   }
+  const GZ_BITS = ['✨', '🎁', '🔥', '💅', '🫶', '😭', '💖', '🪩', '⚡', '🎉'];
   function confetti() {
-    const cols = ['#c8102e', '#0f6b3e', '#f2c14e', '#ffffff', '#ff7aa8'];
+    const cols = GZ() ? ['#c6ff3d', '#ff4fd8', '#3be8ff', '#7b5cff', '#ffffff'] : ['#c8102e', '#0f6b3e', '#f2c14e', '#ffffff', '#ff7aa8'];
     for (let i = 0; i < 220; i++) {
       const L = i % 2 === 0;
       bits.push({ x: L ? 0 : innerWidth, y: innerHeight * .65, vx: (L ? 1 : -1) * (Math.random() * 12 + 4), vy: -(Math.random() * 16 + 8),
-        s: Math.random() * 8 + 5, a: Math.random() * TAU, va: (Math.random() - .5) * .4, c: cols[i % 5], star: Math.random() < .15 });
+        s: Math.random() * 8 + 5, a: Math.random() * TAU, va: (Math.random() - .5) * .4, c: cols[i % 5],
+        ch: GZ() ? (Math.random() < .45 ? GZ_BITS[i % GZ_BITS.length] : null) : (Math.random() < .15 ? '⭐' : null) });
     }
   }
   function loop(now) {
     bctx.clearRect(0, 0, bg.width, bg.height); bctx.fillStyle = 'rgba(255,255,255,.85)';
-    for (const f of flakes) {
-      f.y += f.v; f.w += .01; f.x += Math.sin(f.w) * .4;
+    const gz = GZ(), gzc = ['rgba(198,255,61,.7)', 'rgba(255,79,216,.7)', 'rgba(59,232,255,.7)', 'rgba(255,255,255,.6)'];
+    flakes.forEach((f, k) => {
+      f.y += gz ? f.v * .5 : f.v; f.w += .01; f.x += Math.sin(f.w) * .4;
       if (f.y > bg.height) { f.y = -5; f.x = Math.random() * bg.width; }
-      bctx.beginPath(); bctx.arc(f.x, f.y, f.r, 0, TAU); bctx.fill();
-    }
+      if (gz) bctx.fillStyle = gzc[k % 4];
+      bctx.beginPath(); bctx.arc(f.x, f.y, gz ? f.r * .6 : f.r, 0, TAU); bctx.fill();
+    });
     fctx.clearRect(0, 0, fx.width, fx.height);
     for (const b of bits) {
       b.vy += .35; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.a += b.va;
       fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.a); fctx.fillStyle = b.c;
-      if (b.star) { fctx.font = `${b.s * 2}px serif`; fctx.fillText('⭐', 0, 0); } else fctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2);
+      if (b.ch) { fctx.font = `${b.s * 2.4}px serif`; fctx.fillText(b.ch, 0, 0); } else fctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2);
       fctx.restore();
     }
     bits = bits.filter(b => b.y < fx.height + 40);
-    drawWheel(now);
+    drawWheel(now); drawReel(now);
     requestAnimationFrame(loop);
   }
   addEventListener('resize', () => { sizeFx(); if ($('empView').classList.contains('on')) sizeWheel(); });
-  sizeFx(); requestAnimationFrame(loop);
+  sizeFx(); applyStyle(); requestAnimationFrame(loop);
   document.fonts?.ready.then(() => buildWheel());
 })();
 </script>
