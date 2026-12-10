@@ -115,6 +115,19 @@
   .wish.none{color:var(--muted);font-style:italic}
   .modal .card{max-height:94vh;overflow:auto}
   .ticker{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);contain:layout paint;width:min(320px,80%);text-align:center;background:var(--cream);color:var(--red-d);border:3px solid var(--gold);border-radius:99px;padding:4px 16px;font-weight:700;font-size:15px;white-space:nowrap;max-width:80%;overflow:hidden;text-overflow:ellipsis;z-index:4;display:none;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .check{border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+  .check.ok{background:#d8f0e2;color:var(--green-d)}
+  .check.warn{background:#fff3cd;color:#5a3a00}
+  .check.bad{background:#fbe3e3;color:var(--red-d);border:2px solid #e7a3a3}
+  .check summary{cursor:pointer;font-weight:600}
+  .check ul{margin:8px 0 2px;padding-left:20px}
+  .check li{margin:3px 0}
+  .hist{margin-top:16px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff}
+  .hist summary{cursor:pointer;font-weight:600}
+  .act{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+  .act.spin{background:#d8f0e2;color:var(--green-d)}
+  .act.reset,.act.undo_all{background:#fff3cd;color:#7a4a10}
+  .act.removed,.act.cleared,.act.team_deleted{background:#fbe3e3;color:var(--red-d)}
   .gtoggle{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px 4px 6px;cursor:pointer;font:600 13px Poppins,sans-serif;color:#7a4a10;white-space:nowrap}
   .gtoggle .box{width:20px;height:20px;border-radius:6px;border:2px solid #c9b08f;display:inline-grid;place-items:center;font-size:13px;color:#fff;background:#fff}
   .gtoggle.on{background:#d8f0e2;border-color:#9fd3b4;color:var(--green-d)}
@@ -249,6 +262,7 @@
     </div>
 
     <div class="pane on" id="a-pairs">
+      <div id="pairCheck"></div>
       <div class="row" style="margin:0 0 10px;justify-content:space-between">
         <span class="muted">Who drew whom, in the order the spins happened. <span id="liveTag" class="live">● Live</span></span>
         <span class="row" style="margin:0">
@@ -266,6 +280,18 @@
         <button class="btn" id="copyPairs">📋 Copy pairs</button>
         <button class="btn ghost" id="copyNames">📋 Copy all names</button>
       </div>
+      <details id="histBox" class="hist">
+        <summary>📜 Change history: every spin, reset and removal <span class="muted" id="histSummary"></span></summary>
+        <p class="muted" style="margin:8px 0">Use this when someone says "I got that name too". A <b>reset</b> means the giver saw that name, then the pair was cleared and the name went back on the wheel.</p>
+        <div class="row" style="margin:0 0 8px">
+          <input type="search" id="histSearch" placeholder="Search a name or ID…" style="max-width:280px">
+          <label class="muted"><input type="checkbox" id="histResetsOnly"> resets and removals only</label>
+        </div>
+        <div class="tbl" style="max-height:45vh"><table>
+          <thead><tr><th>When</th><th class="col-team">Team</th><th>What happened</th><th>Giver</th><th></th><th>Name they got</th><th>By</th></tr></thead>
+          <tbody id="histBody"></tbody>
+        </table></div>
+      </details>
     </div>
 
     <div class="pane" id="a-people">
@@ -802,6 +828,7 @@
 
     renderPeople();
     renderGifts();
+    if ($('histBox').open) loadHistory();
 
     // import
     $('importNoTeam').style.display = curTeam ? 'none' : '';
@@ -843,6 +870,51 @@
       pb.append(tr);
     });
     paintSel();
+    renderPairCheck(allView);
+  }
+
+  // ----- Pair check: explains "two Santas for one person" -----
+  function renderPairCheck(allView) {
+    const box = $('pairCheck'); box.innerHTML = '';
+    // 1. the same receiver twice in one team: the database forbids this, so it should never show
+    const byRecv = new Map();
+    people.filter(p => p.drawn_emp_id).forEach(p => {
+      const k = p.team_id + '|' + p.drawn_emp_id;
+      byRecv.set(k, [...(byRecv.get(k) || []), p]);
+    });
+    const dup = [...byRecv.values()].filter(g => g.length > 1);
+    // 2. people who have a Santa in more than one team (they are in 2 teams)
+    const santas = new Map();
+    people.filter(p => p.drawn_by_emp_id).forEach(p => santas.set(p.emp_id, [...(santas.get(p.emp_id) || []), p]));
+    const multi = allView ? [...santas.values()].filter(g => g.length > 1)
+                          : people.filter(p => p.drawn_by_emp_id && p.also_in).map(p => [p]);
+    // 3. different employee IDs with the same name
+    const byName = new Map();
+    const seenIds = new Set();
+    people.forEach(p => {
+      if (seenIds.has(p.emp_id)) return; seenIds.add(p.emp_id);
+      const k = p.name.trim().toLowerCase().replace(/\s+/g, ' ');
+      byName.set(k, [...(byName.get(k) || []), p]);
+    });
+    const twins = [...byName.values()].filter(g => g.length > 1);
+    const drawn = people.filter(p => p.drawn_emp_id).length;
+
+    if (dup.length) box.append(el('div', { class: 'check bad' },
+      el('b', {}, `⛔ ${dup.length} ${dup.length > 1 ? 'people have' : 'person has'} two Secret Santas in the same team. This should be impossible. Re-run supabase-setup.sql, then reset one of the pairs below.`),
+      el('ul', {}, dup.map(g => el('li', {}, `${g[0].drawn_name} (${g[0].drawn_emp_id}) in ${g[0].team_name}, drawn by ${g.map(x => `${x.name} (${x.emp_id})`).join(' and ')}`)))));
+    else if (drawn) box.append(el('div', { class: 'check ok' }, `✅ Checked ${drawn} pairs: nobody has two Secret Santas within the same team.`));
+
+    if (multi.length) box.append(el('details', { class: 'check warn' },
+      el('summary', {}, allView
+        ? `ℹ️ ${multi.length} ${multi.length > 1 ? 'people are' : 'person is'} in 2 teams, so they have a Secret Santa in each team (one per team). Click to see who.`
+        : `ℹ️ ${multi.length} ${multi.length > 1 ? 'people' : 'person'} in this team ${multi.length > 1 ? 'are' : 'is'} also in another team and will have a separate Secret Santa there. Click to see who.`),
+      el('ul', {}, multi.map(g => el('li', {}, allView
+        ? `${g[0].name} (${g[0].emp_id}): ${g.map(x => `${x.team_name} → Santa ${x.drawn_by_name} (${x.drawn_by_emp_id})`).join('; ')}`
+        : `${g[0].name} (${g[0].emp_id}): Santa here is ${g[0].drawn_by_name}; also in ${g[0].also_in}`)))));
+
+    if (twins.length) box.append(el('details', { class: 'check warn' },
+      el('summary', {}, `⚠️ ${twins.length} name${twins.length > 1 ? 's are' : ' is'} shared by different employees. These are different people, but they can look like the same person drawn twice. Click to see.`),
+      el('ul', {}, twins.map(g => el('li', {}, `${g[0].name}: ${g.map(x => `${x.emp_id} (${x.team_name}${x.drawn_by_name ? ', Santa ' + x.drawn_by_name : ''})`).join(' · ')}`)))));
   }
   function paintSel() {
     const n = selected.size, total = pairList().length;
@@ -993,6 +1065,36 @@
     } catch (err) { toast(err.message); }
     busy(e.target, false);
   };
+
+  // ----- Change history -----
+  let history = [];
+  const ACT = { spin: 'Spun', reset: 'Reset by admin', removed: 'Removed', undo_all: 'Undo all spins', cleared: 'Team emptied', team_deleted: 'Team deleted' };
+  async function loadHistory() {
+    try { history = await rpc('admin_history', { p_token: A.token, p_team_id: curTeam }) || []; renderHistory(); }
+    catch (e) { $('histBody').innerHTML = ''; $('histBody').append(el('tr', {}, el('td', { colSpan: 7, class: 'muted' },
+      /admin_history|could not find/i.test(e.message) ? 'Run the latest supabase-setup.sql to turn on the change history.' : e.message))); }
+  }
+  function renderHistory() {
+    const allView = isSuper() && !curTeam;
+    const q = $('histSearch').value.trim().toLowerCase(), only = $('histResetsOnly').checked;
+    const resets = history.filter(h => h.action !== 'spin').length;
+    $('histSummary').textContent = `· ${history.length} events, ${resets} reset/removal${resets === 1 ? '' : 's'}`;
+    const rows = history.filter(h => (!only || h.action !== 'spin') &&
+      (!q || [h.giver_name, h.giver_id, h.receiver_name, h.receiver_id].some(v => v && String(v).toLowerCase().includes(q))));
+    const body = $('histBody'); body.innerHTML = '';
+    if (!rows.length) body.append(el('tr', {}, el('td', { colSpan: 7, class: 'muted' }, history.length ? 'No matches.' : 'Nothing recorded yet. The history starts from when the latest supabase-setup.sql was run.')));
+    rows.slice(0, 600).forEach(h => body.append(el('tr', {},
+      el('td', { class: 'when' }, new Date(h.at).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })),
+      allView ? cell(h.team_name) : null,
+      el('td', {}, el('span', { class: 'act ' + h.action }, ACT[h.action] || h.action)),
+      cell(h.giver_name, h.giver_id), el('td', { class: 'arrow' }, '→'),
+      h.receiver_id ? cell(h.receiver_name, h.receiver_id) : el('td', { class: 'muted' }, '—'),
+      el('td', { class: 'muted' }, h.by_admin || 'employee'))));
+    document.querySelectorAll('#histBox .col-team').forEach(c => c.style.display = allView ? '' : 'none');
+  }
+  $('histBox').addEventListener('toggle', () => { if ($('histBox').open) loadHistory(); });
+  $('histSearch').oninput = renderHistory;
+  $('histResetsOnly').onchange = renderHistory;
 
   // ----- Gifts: tick who has received their gift; list who's still waiting -----
   const giftOf = (team_id, emp_id) => { const r = people.find(x => x.team_id === team_id && x.emp_id === emp_id); return !!(r && r.gift_received); };
