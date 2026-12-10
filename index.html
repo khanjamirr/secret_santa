@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Secret Santa Wheel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;600;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
@@ -15,9 +15,6 @@
   const SUPABASE_URL = 'https://qszpiualicypwcgtqpra.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzenBpdWFsaWN5cHdjZ3RxcHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NzA4NTksImV4cCI6MjExMjI0Njg1OX0.V5C2bdOvc28QxuIjHOqxSna9Kx-Q7GWa-mMrgx_4wfQ';
   const EVENT_TITLE = 'Secret Santa 2026';
-  /* Look employees see first: 'classic' (Christmas wheel) or 'genz' (neon name reel).
-     Everyone can switch with the ✨ button; their choice is remembered in their browser. */
-  const DEFAULT_STYLE = 'classic';
 </script>
 <style>
   :root{--red:#c8102e;--red-d:#7a0a1c;--green:#0f6b3e;--green-d:#0a4128;--gold:#f2c14e;--gold-d:#b8862b;--cream:#fdf6ec;--ink:#2b1a12;--muted:#7a5a4a;--line:#e0cdb5}
@@ -32,7 +29,7 @@
   h1{font-family:'Mountains of Christmas',Georgia,serif;font-size:clamp(34px,5vw,58px);margin:0;line-height:1.05;color:var(--gold);text-shadow:0 2px 0 var(--red-d),0 0 24px rgba(242,193,78,.35);text-align:center}
   h3{margin:18px 0 6px;font-size:16px}
   .corner{position:fixed;top:14px;right:14px;z-index:10;display:flex;gap:8px}
-  .icon-btn{height:42px;min-width:42px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:600 14px Poppins,sans-serif;cursor:pointer;backdrop-filter:blur(4px)}
+  .icon-btn{height:42px;min-width:42px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:600 14px Poppins,sans-serif;cursor:pointer}
   .icon-btn:hover{background:rgba(255,255,255,.2)}
   .card{background:var(--cream);color:var(--ink);border-radius:20px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.5);border:6px solid var(--red);position:relative}
   .card h2{font-family:'Mountains of Christmas',Georgia,serif;font-size:32px;margin:0 0 10px;color:var(--red)}
@@ -60,16 +57,18 @@
 
   #empView{flex-direction:column;align-items:center;min-height:100vh;padding:14px 16px 40px}
   .hello{margin-top:6px;font-size:16px;text-align:center}.hello b{color:var(--gold)}
-  .stage{position:relative;margin-top:14px}
-  #wheel{display:block;border-radius:50%;filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
-  .pointer{position:absolute;left:50%;top:-18px;transform:translateX(-50%);width:62px;height:78px;z-index:3;transform-origin:50% 22%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
-  .pointer.tick{animation:tick .12s ease-out}
-  @keyframes tick{40%{transform:translateX(-50%) rotate(-14deg)}}
-  .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;border:none;cursor:pointer;font:800 clamp(14px,2.2vw,22px) Poppins,sans-serif;letter-spacing:1px;color:var(--red-d);
+  .stage{position:relative;margin-top:14px;container-type:inline-size}
+  /* The wheel is drawn once and turned by the graphics card (CSS transform), so
+     spinning costs almost nothing. The shadow sits on a separate, static layer. */
+  .stage::before{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 18px 40px rgba(0,0,0,.55);pointer-events:none}
+  #wheel{display:block;border-radius:50%;will-change:transform;transform:rotate(0rad)}
+  #lights{position:absolute;inset:0;pointer-events:none;z-index:2}
+  .pointer{position:absolute;left:50%;top:-18px;transform:translateX(-50%);width:62px;height:78px;z-index:3;transform-origin:50% 22%;will-change:transform}
+  .hub{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;border:none;cursor:pointer;font:800 clamp(11px,3.6cqw,22px) Poppins,sans-serif;letter-spacing:1px;color:var(--red-d);overflow:hidden;padding:0;line-height:1.1;
     background:radial-gradient(circle at 35% 30%,#fff6d8 0%,var(--gold) 45%,var(--gold-d) 100%);box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 0 10px var(--red),0 8px 22px rgba(0,0,0,.5);transition:transform .15s}
   .hub:hover:not(:disabled){transform:translate(-50%,-50%) scale(1.05)}
   .hub:disabled{cursor:default;filter:saturate(.6)}
-  .hub small{display:block;font-size:.45em;letter-spacing:.5px;font-weight:600;opacity:.8}
+  .hub small{display:block;font-size:.45em;letter-spacing:.5px;font-weight:600;opacity:.8;white-space:nowrap}
   .result{margin-top:16px;background:rgba(253,246,236,.95);color:var(--ink);border-radius:16px;padding:12px 22px;text-align:center;border:3px solid var(--gold);display:none;max-width:520px}
   .result.on{display:block}
   .result .name{font-family:'Mountains of Christmas',Georgia,serif;font-size:34px;color:var(--green)}
@@ -115,7 +114,12 @@
   .wish b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--red);margin-bottom:4px}
   .wish.none{color:var(--muted);font-style:italic}
   .modal .card{max-height:94vh;overflow:auto}
-  .ticker{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);background:var(--cream);color:var(--red-d);border:3px solid var(--gold);border-radius:99px;padding:4px 16px;font-weight:700;font-size:15px;white-space:nowrap;max-width:80%;overflow:hidden;text-overflow:ellipsis;z-index:4;display:none;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .ticker{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);contain:layout paint;width:min(320px,80%);text-align:center;background:var(--cream);color:var(--red-d);border:3px solid var(--gold);border-radius:99px;padding:4px 16px;font-weight:700;font-size:15px;white-space:nowrap;max-width:80%;overflow:hidden;text-overflow:ellipsis;z-index:4;display:none;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .gtoggle{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px 4px 6px;cursor:pointer;font:600 13px Poppins,sans-serif;color:#7a4a10;white-space:nowrap}
+  .gtoggle .box{width:20px;height:20px;border-radius:6px;border:2px solid #c9b08f;display:inline-grid;place-items:center;font-size:13px;color:#fff;background:#fff}
+  .gtoggle.on{background:#d8f0e2;border-color:#9fd3b4;color:var(--green-d)}
+  .gtoggle.on .box{background:var(--green);border-color:var(--green)}
+  .gtoggle:disabled{opacity:.5;cursor:wait}
   .wishcell{font-size:12px;color:var(--muted);max-width:340px;white-space:normal}
   .preview{margin-top:10px;font-size:13px}
   .preview .ok{color:var(--green-d)}
@@ -123,7 +127,7 @@
   .preview code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
   .danger{margin-top:18px;padding:12px;border:2px dashed #e7a3a3;border-radius:12px}
 
-  .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(3,8,16,.72);backdrop-filter:blur(3px);padding:16px}
+  .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(3,8,16,.8);padding:16px}
   .modal.show{display:flex}
   .modal .card{text-align:center;background:linear-gradient(#fffaf2,#fdf0dc);overflow:hidden;width:min(560px,100%)}
   .gift{position:relative;width:150px;height:130px;margin:18px auto 6px}
@@ -144,88 +148,7 @@
   @media (max-width:640px){.hide-sm{display:none}
     .corner{top:8px;right:8px;gap:6px}
     .icon-btn{height:36px;min-width:36px;padding:0 10px;font-size:13px}
-    #vibeBtn .vlong{display:none}
     #loginView,#empView{padding-top:56px}}
-
-  /* ================= GEN Z MODE ================= */
-  :root{--lime:#c6ff3d;--pink:#ff4fd8;--violet:#7b5cff;--cyan:#3be8ff;--ink2:#0c0716}
-  #vibeBtn{font-weight:700}
-  body.genz{background:#09050f;font-family:'Bricolage Grotesque',Poppins,sans-serif}
-  body.genz::before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;filter:blur(30px);
-    background:radial-gradient(30% 30% at 22% 25%,rgba(123,92,255,.55),transparent 70%),
-               radial-gradient(28% 28% at 78% 30%,rgba(255,79,216,.42),transparent 70%),
-               radial-gradient(32% 32% at 55% 85%,rgba(59,232,255,.30),transparent 70%),
-               radial-gradient(20% 20% at 30% 75%,rgba(198,255,61,.22),transparent 70%);
-    animation:blobs 16s ease-in-out infinite alternate}
-  @keyframes blobs{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(3%,-4%) rotate(8deg)}100%{transform:translate(-4%,3%) rotate(-6deg)}}
-  body.genz .hills{display:none}
-  body.genz h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.04em;text-transform:lowercase;text-shadow:none;
-    background:linear-gradient(90deg,var(--lime),var(--cyan) 45%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;
-    font-size:clamp(38px,6vw,64px)}
-  body.genz .icon-btn{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.07)}
-  body.genz #vibeBtn{background:linear-gradient(90deg,var(--lime),var(--cyan));color:var(--ink2);border:none}
-  /* glass cards on login + modals */
-  body.genz #loginView .card,body.genz .modal .card{background:rgba(20,12,34,.72);color:#fff;border:1px solid rgba(255,255,255,.16);
-    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
-  body.genz #loginView .card h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;color:#fff;letter-spacing:-.03em;font-size:30px}
-  body.genz #loginView .muted,body.genz .modal .muted{color:rgba(255,255,255,.7)}
-  body.genz #loginView input{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:#fff}
-  body.genz #loginView input:focus{border-color:var(--lime)}
-  body.genz #loginView .btn,body.genz .modal .btn{background:linear-gradient(90deg,var(--lime),var(--cyan));color:var(--ink2);border-radius:99px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:16px}
-  body.genz #loginView .tabs button{background:rgba(255,255,255,.08);color:#fff}
-  body.genz #loginView .tabs button.on{background:#fff;color:var(--ink2)}
-  body.genz #loginView .err{color:var(--pink)}
-  /* employee screen */
-  body.genz .hello{font-size:17px}
-  body.genz .hello b{color:var(--lime)}
-  body.genz .stage{display:none}
-  body.genz .chip{border-radius:99px;font-family:'Bricolage Grotesque',sans-serif;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2)}
-  body.genz .chip.on{background:var(--lime);border-color:var(--lime);color:var(--ink2)}
-  .reelStage,#gzSpin{display:none}
-  body.genz .reelStage{display:block;position:relative;margin-top:14px}
-  body.genz #gzSpin{display:block}
-  #reel{display:block}
-  #gzSpin{margin:14px auto 0;border:none;border-radius:99px;padding:16px 42px;cursor:pointer;font:800 22px 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;
-    color:var(--ink2);background:linear-gradient(90deg,var(--lime),var(--cyan),var(--pink),var(--lime));background-size:300% 100%;
-    animation:sheen 4s linear infinite;box-shadow:0 0 0 3px rgba(255,255,255,.15),0 10px 40px rgba(198,255,61,.35);transition:transform .15s}
-  #gzSpin:hover:not(:disabled){transform:scale(1.05) rotate(-1deg)}
-  #gzSpin:active:not(:disabled){transform:scale(.96)}
-  #gzSpin:disabled{filter:grayscale(.6);opacity:.6;cursor:default;animation:none}
-  @keyframes sheen{to{background-position:300% 0}}
-  body.genz .result{background:rgba(20,12,34,.75);color:#fff;border:none;backdrop-filter:blur(16px);position:relative;border-radius:22px}
-  body.genz .result::before,body.genz .modal .card::before{content:'';position:absolute;inset:-2px;border-radius:inherit;padding:2px;z-index:-1;
-    background:conic-gradient(from var(--ang,0deg),var(--lime),var(--cyan),var(--violet),var(--pink),var(--lime));animation:spinborder 3s linear infinite;
-    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-  @property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
-  @keyframes spinborder{to{--ang:360deg}}
-  body.genz .modal .card{border:none;overflow:visible;position:relative}
-  body.genz .result .name,body.genz .reveal .name{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.04em;
-    background:linear-gradient(90deg,var(--lime),var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
-  body.genz .countdown{color:var(--pink)}
-  body.genz .tbar{background:rgba(255,255,255,.1)}
-  body.genz .tbar i{background:linear-gradient(90deg,var(--lime),var(--pink))}
-  body.genz .result .btn{background:linear-gradient(90deg,var(--pink),var(--violet));color:#fff;border-radius:99px}
-  body.genz .hint{opacity:.6}
-  /* reveal */
-  .gzMatch{display:none}
-  body.genz .gift{display:none}
-  body.genz .gzMatch{display:inline-block;margin:6px 0 10px;padding:6px 16px;border-radius:99px;font:800 15px 'Bricolage Grotesque',sans-serif;letter-spacing:.06em;
-    background:var(--lime);color:var(--ink2);transform:rotate(-3deg);box-shadow:4px 4px 0 var(--pink)}
-  body.genz .reveal{transition:transform .45s cubic-bezier(.2,1.9,.35,1)}
-  body.genz .reveal .lbl{color:rgba(255,255,255,.75);text-transform:lowercase;letter-spacing:.02em;font-size:16px}
-  body.genz .wish{background:transparent;border:none;padding:4px 0;text-align:center;color:#fff}
-  body.genz .wish b{color:var(--cyan);letter-spacing:.05em}
-  body.genz .wish.none{color:rgba(255,255,255,.65)}
-  .wchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
-  .wchip{padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;
-    animation:chipIn .5s cubic-bezier(.2,1.7,.4,1) both}
-  .wchip:nth-child(3n+1){border-color:var(--lime)}.wchip:nth-child(3n+2){border-color:var(--pink)}.wchip:nth-child(3n){border-color:var(--cyan)}
-  @keyframes chipIn{from{transform:scale(.3) rotate(-8deg);opacity:0}}
-  body.gzflash::after{content:'';position:fixed;inset:0;z-index:65;pointer-events:none;background:#fff;animation:flash .45s ease-out forwards}
-  @keyframes flash{from{opacity:.85}to{opacity:0}}
-  body.gzshake #empView{animation:shake2 .45s cubic-bezier(.36,.07,.19,.97)}
-  @keyframes shake2{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-6px,2px)}40%,60%{transform:translate(6px,-1px)}}
-  @media (prefers-reduced-motion:reduce){body.genz::before,#gzSpin,body.genz .result::before,body.genz .modal .card::before{animation:none}body.gzflash::after{display:none}}
 </style>
 </head>
 <body>
@@ -233,7 +156,6 @@
 <div class="hills"></div>
 
 <div class="corner">
-  <button class="icon-btn" id="vibeBtn" title="Switch the look of the spin">✨ Gen Z mode</button>
   <button class="icon-btn" id="soundBtn" title="Sound on/off">🔔</button>
   <button class="icon-btn" id="logoutBtn" style="display:none">Log out</button>
 </div>
@@ -274,24 +196,24 @@
 <!-- ============ EMPLOYEE ============ -->
 <section class="view" id="empView">
   <h1 class="evt">Secret Santa 2026</h1>
-  <div class="hello"><span id="hiWord">Hi</span> <b id="empName"></b>!<br><span id="helloSub"></span></div>
+  <div class="hello">Hi <b id="empName"></b>!<br><span id="helloSub"></span></div>
   <div class="chips" id="teamChips"></div>
   <div class="stage">
     <svg class="pointer" id="pointer" viewBox="0 0 62 78">
       <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#d99a2b"/></linearGradient></defs>
+      <g transform="translate(2 3)" fill="rgba(0,0,0,.35)"><path d="M31 76 L19 34 L43 34 Z"/><path d="M31 2 l7.6 15.4 17 2.5-12.3 12 2.9 16.9L31 40.8 15.8 48.8l2.9-16.9-12.3-12 17-2.5z"/></g>
       <path d="M31 76 L19 34 L43 34 Z" fill="#c8102e" stroke="#7a0a1c" stroke-width="2"/>
       <path d="M31 2 l7.6 15.4 17 2.5-12.3 12 2.9 16.9L31 40.8 15.8 48.8l2.9-16.9-12.3-12 17-2.5z" fill="url(#pg)" stroke="#8a5a10" stroke-width="2"/>
     </svg>
     <canvas id="wheel"></canvas>
+    <canvas id="lights"></canvas>
     <button class="hub" id="spinBtn">SPIN<small>press space</small></button>
     <div class="ticker" id="ticker"></div>
   </div>
-  <div class="reelStage" id="reelStage"><canvas id="reel"></canvas></div>
-  <button id="gzSpin">spin it ✨</button>
-  <div class="result" id="resultBox"><span id="resultLbl">You're Secret Santa for</span><div class="name" id="resultName"></div>
+  <div class="result" id="resultBox">You're Secret Santa for<div class="name" id="resultName"></div>
     <div class="wish" id="resultWish"></div>
-    <span class="muted" id="resultNote">Shh… keep it a secret! 🤫 Note it down: you won't be able to log in again.</span>
-    <span class="countdown"><span id="closesWord">This closes in</span> <b id="countdown">1:00</b></span><div class="tbar"><i id="tbar"></i></div>
+    <span class="muted">Shh… keep it a secret! 🤫 Note it down: you won't be able to log in again.</span>
+    <span class="countdown">This closes in <b id="countdown">1:00</b></span><div class="tbar"><i id="tbar"></i></div>
     <button class="btn red" id="nextBtn" style="margin-top:10px;display:none"></button></div>
   <div class="hint" id="empHint">Only colleagues from this team are on the wheel, and never yourself.</div>
 </section>
@@ -320,6 +242,7 @@
       <button data-tab="a-people">👥 Participants</button>
       <button data-tab="a-import">➕ Add / import</button>
       <button data-tab="a-wish">💌 Wish lists</button>
+      <button data-tab="a-gifts">🎁 Gifts <span class="pill n" id="giftBadge" style="display:none"></span></button>
       <button data-tab="a-teams" class="super-only">🏢 Teams</button>
       <button data-tab="a-admins" class="super-only">🧑‍💼 Admins</button>
       <button data-tab="a-settings">🛠 Settings</button>
@@ -365,6 +288,35 @@
         </div>
         <div id="importPreview" class="preview"></div>
       </div>
+    </div>
+
+    <div class="pane" id="a-gifts">
+      <p class="muted" style="margin-top:0">Tick each person once they've received their gift. <b>Pending</b> shows who is still waiting and which Secret Santa still owes them a gift.</p>
+      <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat"><b id="gReceived">0</b><span>gifts received</span></div>
+        <div class="stat"><b id="gPending" style="color:var(--red)">0</b><span>gifts pending</span></div>
+        <div class="stat"><b id="gNoSanta" style="color:var(--muted)">0</b><span>no Secret Santa yet (not drawn)</span></div>
+      </div>
+      <div class="row" style="margin:0 0 10px">
+        <div class="tabs" id="giftFilter" style="margin:0">
+          <button data-f="pending" class="on">⏳ Pending</button>
+          <button data-f="received">✅ Received</button>
+          <button data-f="nosanta">❔ No Santa yet</button>
+          <button data-f="all">All</button>
+        </div>
+        <input type="search" id="giftSearch" placeholder="Search name or ID…" style="max-width:260px">
+      </div>
+      <div class="row" style="margin:0 0 10px">
+        <span class="muted" id="giftSelCount"></span>
+        <button class="btn" id="giftMarkSel" disabled>✅ Mark selected as received</button>
+        <button class="btn ghost" id="giftUnmarkSel" disabled>↩ Mark selected as pending</button>
+        <span style="flex:1"></span>
+        <button class="btn gold" id="giftCopy">📋 Copy pending list</button>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th><input type="checkbox" id="giftSelAll" title="Select all shown"></th><th>Receiver</th><th class="col-team">Team</th><th>Their Secret Santa</th><th>Gift</th><th class="hide-sm">Marked</th></tr></thead>
+        <tbody id="giftBody"></tbody>
+      </table></div>
     </div>
 
     <div class="pane" id="a-wish">
@@ -430,7 +382,6 @@
 <div class="modal" id="winModal">
   <div class="card">
     <div class="gift" id="gift"><div class="lid"><div class="bow">🎀</div></div><div class="body"></div></div>
-    <div class="gzMatch">IT'S A MATCH 🫶</div>
     <div class="reveal" id="reveal">
       <div class="lbl">You're Secret Santa for</div>
       <div class="name" id="winName"></div>
@@ -476,7 +427,6 @@
   function show(view) {
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === view));
     $('logoutBtn').style.display = view === 'loginView' ? 'none' : '';
-    $('vibeBtn').style.display = view === 'adminView' ? 'none' : '';
     if (view === 'empView') sizeWheel();
   }
   function wireTabs() {
@@ -514,27 +464,7 @@
     g.gain.setValueAtTime(vol, a.currentTime + start); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + start + dur);
     o.connect(g).connect(a.destination); o.start(a.currentTime + start); o.stop(a.currentTime + start + dur + .02);
   }
-  const tick = () => { if (soundOn) tone(GZ() ? 2300 : 1700, 0, .03, GZ() ? .045 : .06, 'triangle'); };
-  // Gen Z sounds: an airy whoosh when the reel starts, a bass drop + sparkle on the match
-  function whoosh() {
-    const a = ac(); if (!a || !soundOn) return;
-    const len = a.sampleRate * .9, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-    src.buffer = buf; f.type = 'bandpass'; f.Q.value = 1.2;
-    f.frequency.setValueAtTime(300, a.currentTime); f.frequency.exponentialRampToValueAtTime(4000, a.currentTime + .7);
-    g.gain.setValueAtTime(.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(.18, a.currentTime + .15); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + .9);
-    src.connect(f).connect(g).connect(a.destination); src.start();
-  }
-  function drop() {
-    const a = ac(); if (!a || !soundOn) return;
-    const o = a.createOscillator(), g = a.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(150, a.currentTime); o.frequency.exponentialRampToValueAtTime(42, a.currentTime + .5);
-    g.gain.setValueAtTime(.5, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + .9);
-    o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 1);
-    [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, .08 + i * .07, .35, .07, 'square'); tone(f * 2, .08 + i * .07, .25, .03); });
-  }
-  const buzz = pat => { try { navigator.vibrate && navigator.vibrate(pat); } catch (e) {} };
+  const tick = () => { if (soundOn) tone(1700, 0, .035, .06, 'triangle'); };
   function jingle() { // Jingle Bells (1857, public domain)
     if (!soundOn) return;
     const E = 659, G = 784, C = 523, D = 587; let t = 0;
@@ -544,21 +474,6 @@
   const paintSound = () => $('soundBtn').textContent = soundOn ? '🔔' : '🔕';
   $('soundBtn').onclick = () => { soundOn = !soundOn; store.set('santa.sound', soundOn ? 'on' : 'off', localStorage); paintSound(); };
   paintSound();
-
-  /* ---------- Look: classic wheel or Gen Z reel ---------- */
-  let style = store.get('santa.style', localStorage) || DEFAULT_STYLE;
-  const GZ = () => style === 'genz';
-  const say = (classic, genz) => GZ() ? genz : classic;
-  function applyStyle() {
-    document.body.classList.toggle('genz', GZ());
-    $('vibeBtn').innerHTML = GZ() ? '🎄<span class="vlong"> Classic mode</span>' : '✨<span class="vlong"> Gen Z mode</span>';
-    if ($('empView').classList.contains('on')) { sizeWheel(); paintEmpState(); }
-  }
-  $('vibeBtn').onclick = () => {
-    if (spinning) return;
-    style = GZ() ? 'classic' : 'genz'; store.set('santa.style', style, localStorage); applyStyle();
-    toast(GZ() ? 'gen z mode: on ✨' : 'Classic mode 🎄');
-  };
 
   /* =====================================================
      EMPLOYEE
@@ -609,17 +524,9 @@
     const done = t.has_spun, left = leftOf(t), multi = me.teams.length > 1;
     $('spinBtn').disabled = done || spinning;
     $('spinBtn').innerHTML = done ? 'DONE<small>one spin each</small>' : 'SPIN<small>press space</small>';
-    $('gzSpin').disabled = done || spinning;
-    $('gzSpin').textContent = done ? 'done ✅' : spinning ? 'spinning… 👀' : 'spin it ✨';
-    $('hiWord').textContent = say('Hi', 'hey');
-    $('closesWord').textContent = say('This closes in', 'self-destructs in 💣');
-    $('resultLbl').textContent = say("You're Secret Santa for", 'your giftee 🎯');
-    $('resultNote').textContent = say("Shh… keep it a secret! 🤫 Note it down: you won't be able to log in again.", "note it down. you can't log back in after this 🫡");
     $('helloSub').textContent = multi
-      ? (done ? say(`Your ${t.team_name} spin is done 🎁`, `${t.team_name}: done ✅`)
-              : say(`You're in ${me.teams.length} teams, so you get one spin in each. Now spinning for: ${t.team_name} 🎁`, `${me.teams.length} teams = ${me.teams.length} spins 🔥 rn: ${t.team_name}`))
-      : (done ? say('You have already had your spin 🎁', 'you already spun. no take-backs 🫡')
-              : say(`Spin the wheel to find out who you're gifting in ${t.team_name} 🎁`, `spin to find out who you're gifting 👀`));
+      ? (done ? `Your ${t.team_name} spin is done 🎁` : `You're in ${me.teams.length} teams, so you get one spin in each. Now spinning for: ${t.team_name} 🎁`)
+      : (done ? 'You have already had your spin 🎁' : `Spin the wheel to find out who you're gifting in ${t.team_name} 🎁`);
     const showing = done && left > 0 && !!t.drawn_name;
     if (showing) paintWish($('resultWish'), t.drawn_wish);
     const changed = $('resultBox').classList.contains('on') !== showing;
@@ -629,9 +536,8 @@
     if (showing) { $('countdown').textContent = fmtLeft(left); $('tbar').style.width = Math.min(100, left / 60 * 100) + '%'; }
     const next = me.teams.find(x => !x.has_spun && x.team_id !== cur);
     $('nextBtn').style.display = showing && next ? '' : 'none';
-    if (next) { $('nextBtn').textContent = say(`🎡 Now spin for ${next.team_name}`, `next: spin for ${next.team_name} →`); $('nextBtn').onclick = () => selectTeam(next.team_id); }
+    if (next) { $('nextBtn').textContent = `🎡 Now spin for ${next.team_name}`; $('nextBtn').onclick = () => selectTeam(next.team_id); }
     $('empHint').style.display = done ? 'none' : '';
-    $('empHint').textContent = say('Only colleagues from this team are on the wheel, and never yourself.', "only your team's on here. not you tho 🫡");
     paintChips();
   }
   // Every second: update the countdowns. When a result's minute is up it is
@@ -653,26 +559,26 @@
     paintEmpState();
   }
 
-  /* ---------- Wheel ---------- */
+  /* ---------- Wheel ----------
+     Performance: the slices and names are painted ONCE into #wheel, which is
+     then turned with a CSS transform (done by the graphics card, no redraw).
+     The gold rim and fairy lights live on #lights, which doesn't turn and is
+     only repainted when the lights blink, using pre-rendered glowing bulbs. */
   const wheel = $('wheel'), ctx = wheel.getContext('2d');
+  const lights = $('lights'), lctx = lights.getContext('2d');
   const palette = [{ bg: '#c8102e', fg: '#fff' }, { bg: '#0f6b3e', fg: '#fff' }, { bg: '#f2c14e', fg: '#5a1a00' }, { bg: '#fdf6ec', fg: '#8a1020' }];
-  let off = document.createElement('canvas'), list = [], rot = 0, spinning = false, S = 0, dpr = 1;
-  const reel = $('reel'), rctx = reel.getContext('2d');
-  let rpos = 0, rprev = 0, rlast = 0, rspeed = 0, rIdx = -1;
+  let list = [], rot = 0, spinning = false, S = 0, dpr = 1, shownRot = null, lightStep = -1, bulbSprites = null;
 
   function sizeWheel() {
     // leave room for the team buttons and the result box when they are showing
     const reserve = 250 + (me && me.teams.length > 1 ? 70 : 0) + ($('resultBox').classList.contains('on') ? 330 : 0);
     const css = Math.max(240, Math.min(innerWidth - 32, innerHeight - reserve, 660));
     dpr = Math.min(devicePixelRatio || 1, 2);
-    wheel.style.width = wheel.style.height = css + 'px';
-    wheel.width = wheel.height = S = Math.round(css * dpr);
+    for (const c of [wheel, lights]) { c.style.width = c.style.height = css + 'px'; c.width = c.height = Math.round(css * dpr); }
+    wheel.parentElement.style.width = css + 'px';   // the stage sizes the centre button
+    S = wheel.width;
+    bulbSprites = null; lightStep = -1;
     buildWheel();
-    // Gen Z reel: a tall glass panel
-    const rw = Math.max(280, Math.min(innerWidth - 32, 560));
-    const rh = Math.max(250, Math.min(innerHeight - reserve - 60, 500));
-    reel.style.width = rw + 'px'; reel.style.height = rh + 'px';
-    reel.width = Math.round(rw * dpr); reel.height = Math.round(rh * dpr);
   }
   function fitText(c, t, w) {
     if (c.measureText(t).width <= w) return t;
@@ -681,17 +587,13 @@
   }
   function buildWheel() {
     if (!S) return;
-    off = document.createElement('canvas'); off.width = off.height = S;
-    const c = off.getContext('2d'), R = S / 2, r = R * .9, n = list.length;
-    c.translate(R, R);
-    const g = c.createLinearGradient(-R, -R, R, R);
-    g.addColorStop(0, '#fff1c2'); g.addColorStop(.5, '#d9a23a'); g.addColorStop(1, '#8a5a10');
-    c.beginPath(); c.arc(0, 0, R * .99, 0, TAU); c.fillStyle = g; c.fill();
-    c.beginPath(); c.arc(0, 0, R * .925, 0, TAU); c.fillStyle = '#5b0f12'; c.fill();
+    const c = ctx, R = S / 2, r = R * .9, n = list.length;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S); c.translate(R, R);
     if (!n) {
       c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = '#12304f'; c.fill();
       c.fillStyle = '#fdf6ec'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = `600 ${Math.round(S / 26)}px Poppins, sans-serif`; c.fillText('🎄 Merry Christmas! 🎄', 0, -R * .42);
+      $('ticker').style.display = 'none';
       return;
     }
     const seg = TAU / n, fs = Math.max(7 * dpr, Math.min(22 * dpr, seg * r * .55, S / 26));
@@ -709,25 +611,57 @@
     const sh = c.createRadialGradient(0, 0, r * .2, 0, 0, r);
     sh.addColorStop(0, 'rgba(255,255,255,.18)'); sh.addColorStop(1, 'rgba(0,0,0,.18)');
     c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = sh; c.fill();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    shownRot = null;
+  }
+  // Glowing bulbs, drawn once with their blur and then just copied
+  function makeBulbs() {
+    const R = S / 2, br = R * .022, glow = 14 * dpr, size = Math.ceil((br + glow) * 2 + 4);
+    const one = (fill, shadow) => {
+      const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+      x.beginPath(); x.arc(size / 2, size / 2, br, 0, TAU); x.fillStyle = fill;
+      if (shadow) { x.shadowColor = shadow; x.shadowBlur = glow; }
+      x.fill(); return c;
+    };
+    const cols = ['#ff4d4d', '#ffe27a', '#6dff9e'];
+    bulbSprites = { size, on: cols.map(k => one(k, k)), off: one('rgba(255,255,255,.25)') };
+  }
+  function drawLights(step) {
+    const c = lctx, R = S / 2;
+    if (!bulbSprites) makeBulbs();
+    c.clearRect(0, 0, S, S);
+    // gold rim + dark red inner ring (static, so they don't need to turn)
+    const g = c.createLinearGradient(0, 0, S, S);
+    g.addColorStop(0, '#fff1c2'); g.addColorStop(.5, '#d9a23a'); g.addColorStop(1, '#8a5a10');
+    c.beginPath(); c.arc(R, R, R * .99, 0, TAU); c.arc(R, R, R * .925, 0, TAU, true); c.fillStyle = g; c.fill();
+    c.beginPath(); c.arc(R, R, R * .925, 0, TAU); c.arc(R, R, R * .898, 0, TAU, true); c.fillStyle = '#5b0f12'; c.fill();
+    const bulbs = 28, lr = R * .957, h = bulbSprites.size / 2;
+    for (let i = 0; i < bulbs; i++) {
+      const a = i / bulbs * TAU, on = (i + step) % 3 !== 0;
+      c.drawImage(on ? bulbSprites.on[i % 3] : bulbSprites.off, R + Math.cos(a) * lr - h, R + Math.sin(a) * lr - h);
+    }
   }
   function drawWheel(now) {
-    if (!S || GZ() || !$('empView').classList.contains('on')) return;
-    const R = S / 2; ctx.clearRect(0, 0, S, S);
-    ctx.save(); ctx.translate(R, R); ctx.rotate(rot); ctx.drawImage(off, -R, -R); ctx.restore();
-    const bulbs = 28, lr = R * .957, step = Math.floor(now / (spinning ? 90 : 500));
-    for (let i = 0; i < bulbs; i++) {
-      const a = i / bulbs * TAU, col = ['#ff4d4d', '#ffe27a', '#6dff9e'][i % 3], on = (i + step) % 3 !== 0;
-      ctx.beginPath(); ctx.arc(R + Math.cos(a) * lr, R + Math.sin(a) * lr, R * .022, 0, TAU);
-      ctx.fillStyle = on ? col : 'rgba(255,255,255,.25)'; ctx.shadowColor = col; ctx.shadowBlur = on ? 14 * dpr : 0; ctx.fill();
-    }
-    ctx.shadowBlur = 0;
+    if (!S || !$('empView').classList.contains('on')) return;
+    if (rot !== shownRot) { wheel.style.transform = `rotate(${rot}rad)`; shownRot = rot; }
+    const step = Math.floor(now / (spinning ? 90 : 500));
+    if (step !== lightStep) { lightStep = step; drawLights(step); }
   }
   const mod = (a, m) => ((a % m) + m) % m;
   const idxAt = r => list.length ? Math.floor(mod(1.5 * Math.PI - r, TAU) / (TAU / list.length)) % list.length : -1;
-  let lastIdx = -1;
+  let lastIdx = -1, lastTickAt = 0, lastTickerAt = 0;
+  const tickerEl = $('ticker');
   function tickCheck() {
     const i = idxAt(rot);
-    if (i !== lastIdx) { lastIdx = i; tick(); const p = $('pointer'); p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick'); $('ticker').textContent = list[i] || ''; }
+    if (i === lastIdx) return;
+    lastIdx = i;
+    const now = performance.now();
+    if (now - lastTickerAt > 60 || !spinning) { lastTickerAt = now; tickerEl.textContent = list[i] || ''; }
+    if (now - lastTickAt < 45) return;   // at full speed, many slices pass per frame: cap clicks at ~22 a second
+    lastTickAt = now;
+    tick();
+    $('pointer').animate([{ transform: 'translateX(-50%) rotate(0)' }, { transform: 'translateX(-50%) rotate(-14deg)', offset: .4 }, { transform: 'translateX(-50%) rotate(0)' }],
+      { duration: 120, easing: 'ease-out' });
   }
   // The wheel starts turning at once; the database picks the name; then the
   // wheel slows down and stops exactly on it.
@@ -735,7 +669,6 @@
     const team = curT();
     if (spinning || !team || team.has_spun || document.querySelector('.modal.show')) return;
     if (ac() && actx.state === 'suspended') actx.resume();
-    if (GZ()) return spinReel(team);
     spinning = true; $('spinBtn').disabled = true; paintChips();
     let v = 0, result = null, err = null, decel = null;
     const VMAX = .018, t0 = performance.now(); let last = t0;
@@ -767,113 +700,7 @@
     paintEmpState();
   }
 
-  /* ---------- Gen Z reel ----------
-     Names scroll past like a feed: fast enough to blur and glitch, then the
-     reel eases out, overshoots a little and snaps onto the pick. As with the
-     wheel, the database picks the name; the reel only shows it. Because the
-     reel is just a list, the pick is moved to the slot where the reel will
-     naturally stop (far below the visible rows), so every stop takes the same
-     satisfying ~4 seconds however many names there are. */
-  const EMO = ['🦄','🍓','🧃','🛹','🎧','🪩','🧸','🌈','🍕','🐸','👾','🌮','🫧','🍒','🎮','🐼','🌻','🍩','🦋','🥑','🪐','🐙','🍉','💿'];
-  const hashStr = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); };
-  const easeOutBack = (p, c1 = 1.15) => { const c3 = c1 + 1, q = p - 1; return 1 + c3 * q * q * q + c1 * q * q; };
-  const BACK_SLOPE = 3 * 2.15 - 2 * 1.15;   // easeOutBack'(0): matches the cruising speed so there is no jolt
-  const ridx = () => list.length ? mod(Math.round(rpos), list.length) : -1;
-  function rTick() {
-    const i = ridx();
-    if (i !== rIdx) { rIdx = i; tick(); if (rspeed < .012) buzz(8); }
-  }
-  function spinReel(team) {
-    spinning = true; paintEmpState(); whoosh(); buzz(15);
-    let v = 0, result = null, err = null, dec = null;
-    const VMAX = .045, t0 = performance.now(); let last = t0;   // items per ms (45 names a second)
-    rpc('emp_spin', { p_emp_id: me.emp_id, p_team_id: team.team_id }).then(d => result = d, e => err = e);
-    function step(now) {
-      const dt = Math.min(50, now - last); last = now;
-      if (!dec) {
-        v = Math.min(VMAX, v + dt * .00011); rpos += v * dt; rTick();
-        if (err) return spinFailed(err);
-        if (result && v >= VMAX && now - t0 > 1300) dec = planReelStop(result.drawn_name, v, now);
-        return requestAnimationFrame(step);
-      }
-      const p = Math.min(1, (now - dec.t0) / dec.dur);
-      rpos = dec.start + dec.delta * easeOutBack(p); rTick();
-      if (p < 1) return requestAnimationFrame(step);
-      rpos = dec.start + dec.delta; landed(team, result);
-    }
-    requestAnimationFrame(step);
-  }
-  function planReelStop(name, v, now) {
-    if (!list.length) list = [name];
-    const n = list.length, wanted = v * 4300 / BACK_SLOPE;
-    const end = Math.round(rpos + wanted), t = mod(end, n), at = list.indexOf(name);
-    if (at < 0) list[t] = name; else if (at !== t) { const x = list[t]; list[t] = list[at]; list[at] = x; }
-    buildWheel();
-    return { start: rpos, delta: end - rpos, dur: BACK_SLOPE * (end - rpos) / v, t0: now };
-  }
-  function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-  function drawReel(now) {
-    if (!GZ() || !$('empView').classList.contains('on') || !reel.width) return;
-    const c = rctx, W = reel.width, H = reel.height, d = dpr, row = 64 * d, n = list.length, cy = H / 2;
-    const vel = Math.abs(rpos - rprev) / Math.max(1, now - rlast); rprev = rpos; rlast = now;
-    rspeed = rspeed * .75 + vel * .25;
-    const blur = Math.min(1, rspeed / .03);
-    c.clearRect(0, 0, W, H);
-    // glass panel
-    rrect(c, 2 * d, 2 * d, W - 4 * d, H - 4 * d, 26 * d);
-    c.fillStyle = 'rgba(255,255,255,.055)'; c.fill();
-    c.lineWidth = 1.5 * d; c.strokeStyle = 'rgba(255,255,255,.16)'; c.stroke();
-    // the highlight bar the pick lands in
-    const pulse = spinning ? .5 + .5 * Math.sin(now / 90) : .5 + .5 * Math.sin(now / 600);
-    const bh = row * .92, bx = 14 * d, bw = W - 28 * d;
-    const g = c.createLinearGradient(bx, 0, bx + bw, 0);
-    g.addColorStop(0, '#c6ff3d'); g.addColorStop(.55, '#3be8ff'); g.addColorStop(1, '#ff4fd8');
-    c.save(); c.shadowColor = 'rgba(255,79,216,.8)'; c.shadowBlur = (18 + 22 * pulse) * d;
-    rrect(c, bx, cy - bh / 2, bw, bh, bh / 2); c.fillStyle = g; c.fill(); c.restore();
-    // arrows
-    c.fillStyle = '#c6ff3d';
-    const ax = 4 * d + 3 * d * pulse;
-    c.beginPath(); c.moveTo(ax, cy - 9 * d); c.lineTo(ax + 11 * d, cy); c.lineTo(ax, cy + 9 * d); c.fill();
-    c.beginPath(); c.moveTo(W - ax, cy - 9 * d); c.lineTo(W - ax - 11 * d, cy); c.lineTo(W - ax, cy + 9 * d); c.fill();
-    if (!n) {
-      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = `700 ${20 * d}px "Bricolage Grotesque", Poppins, sans-serif`; c.fillText('nobody left on here 🫠', W / 2, cy);
-      return;
-    }
-    c.save(); rrect(c, 2 * d, 2 * d, W - 4 * d, H - 4 * d, 26 * d); c.clip();
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    const half = Math.ceil(H / row / 2) + 1, base = Math.round(rpos);
-    for (let i = base - half; i <= base + half; i++) {
-      const y = cy + (i - rpos) * row, dist = Math.abs(y - cy) / row;
-      if (dist > half) continue;
-      const name = list[mod(i, n)], center = dist < .5;
-      const scale = center ? 1.08 : 1 - Math.min(dist, 3) * .07;
-      const alpha = center ? 1 : Math.max(.12, 1 - dist * .3);
-      c.font = `800 ${Math.round(25 * d * scale)}px "Bricolage Grotesque", Poppins, sans-serif`;
-      const label = fitText(c, `${EMO[hashStr(name) % EMO.length]}  ${name}`, bw - 40 * d);
-      if (blur > .12) {   // motion blur: ghost copies along the scroll direction
-        c.globalAlpha = alpha * .22 * blur; c.fillStyle = '#fff';
-        for (const k of [-.45, -.25, .25, .45]) c.fillText(label, W / 2, y + k * row * blur);
-      }
-      if (blur > .25) {   // glitch: pink / cyan channel split
-        const sh = 4 * d * blur;
-        c.globalAlpha = alpha * .7; c.fillStyle = '#ff4fd8'; c.fillText(label, W / 2 - sh, y);
-        c.fillStyle = '#3be8ff'; c.fillText(label, W / 2 + sh, y);
-      }
-      c.globalAlpha = alpha; c.fillStyle = center ? '#0c0716' : '#ffffff';
-      c.fillText(label, W / 2, y + (blur > .25 && Math.random() < .08 ? (Math.random() - .5) * 6 * d : 0));
-    }
-    c.restore(); c.globalAlpha = 1;
-    // fade the top and bottom edges out
-    c.save(); c.globalCompositeOperation = 'destination-out';
-    const fh = H * .28;
-    let fg = c.createLinearGradient(0, 0, 0, fh); fg.addColorStop(0, 'rgba(0,0,0,1)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = fg; c.fillRect(0, 0, W, fh);
-    fg = c.createLinearGradient(0, H - fh, 0, H); fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,1)');
-    c.fillStyle = fg; c.fillRect(0, H - fh, W, fh);
-    c.restore();
-  }
-  $('gzSpin').onclick = spin;
+
   function planStop(name, v, now) {
     let idx = list.indexOf(name);
     if (idx < 0) { idx = Math.floor(Math.random() * (list.length + 1)); list.splice(idx, 0, name); buildWheel(); }
@@ -883,38 +710,18 @@
     const delta = base + TAU * Math.max(1, Math.round((wanted - base) / TAU));
     return { start: rot, delta, dur: 3 * delta / v, t0: now };
   }
-  // Gen Z: turn "Watch, perfume, 1. Hoodie 2. Mug" into separate tags
-  const wishChips = w => w.split(/\n|;|,|\s\/\s|\s+(?=\d+[.)]\s)/).map(x => x.replace(/^\s*\d+[.)]\s*/, '').replace(/[.\s]+$/, '').trim()).filter(x => x.length > 1).slice(0, 8);
   function paintWish(box, wish) {
-    const key = style + '|' + (wish || '');
+    const key = wish || '';
     if (box.dataset.key === key) return;   // unchanged: don't restart the animations
     box.dataset.key = key;
     box.innerHTML = '';
     box.className = 'wish' + (wish ? '' : ' none');
-    if (GZ()) {
-      box.append(el('b', {}, '📝 their wishlist'));
-      if (!wish) return box.append("they didn't drop a wishlist. freestyle it 🎨");
-      const chips = wishChips(wish);
-      box.append(chips.length > 1 ? el('div', { class: 'wchips' }, chips.map((x, i) => el('span', { class: 'wchip', style: `animation-delay:${.35 + i * .08}s` }, x))) : wish);
-      return;
-    }
     box.append(el('b', {}, '💌 Their wish list'), wish ? wish : "They didn't share a wish list. Surprise them! 🎁");
   }
   function reveal(name, teamLine, wish) {
     $('winName').textContent = name; $('winTeam').textContent = teamLine || '';
     paintWish($('winWish'), wish);
     const gift = $('gift'), rev = $('reveal'); gift.className = 'gift'; rev.className = 'reveal';
-    $('reveal').querySelector('.lbl').textContent = say("You're Secret Santa for", "you're secret santa for");
-    $('okBtn').textContent = say('🎄 Got it!', 'bet 🤝');
-    $('winNote').innerHTML = say('Keep it secret, keep it merry! 🤫<br>You can see this name for <b>1 minute</b>, then your login closes.',
-      'no spoilers bestie 🤫<br>screenshot-free zone. this self-destructs in <b>1 min</b> 💣');
-    if (GZ()) {
-      document.body.classList.add('gzflash', 'gzshake'); buzz([25, 40, 120]); drop();
-      setTimeout(() => document.body.classList.remove('gzflash', 'gzshake'), 500);
-      $('winModal').classList.add('show');
-      setTimeout(() => { rev.classList.add('on'); confetti(); }, 120);
-      return;
-    }
     $('winModal').classList.add('show');
     requestAnimationFrame(() => gift.classList.add('shake'));
     setTimeout(() => { gift.classList.add('open'); rev.classList.add('on'); confetti(); jingle(); }, 750);
@@ -994,6 +801,7 @@
     renderPairs(allView);
 
     renderPeople();
+    renderGifts();
 
     // import
     $('importNoTeam').style.display = curTeam ? 'none' : '';
@@ -1021,7 +829,7 @@
       const tr = el('tr', { class: selected.has(key(p)) ? 'sel' : '' },
         el('td', {}, box), cell(i + 1), allView ? cell(p.team_name) : null,
         cell(p.name, p.emp_id + (p.also_in ? ` · also in ${p.also_in}` : '')), el('td', { class: 'arrow' }, '→'),
-        el('td', {}, el('b', {}, p.drawn_name), el('div', { class: 'muted' }, p.drawn_emp_id), p.drawn_wish ? el('div', { class: 'wishcell', title: p.drawn_wish }, '💌 ' + (p.drawn_wish.length > 70 ? p.drawn_wish.slice(0, 70) + '…' : p.drawn_wish)) : null),
+        el('td', {}, el('b', {}, p.drawn_name), el('div', { class: 'muted' }, p.drawn_emp_id + (giftOf(p.team_id, p.drawn_emp_id) ? ' · ✅ gift received' : '')), p.drawn_wish ? el('div', { class: 'wishcell', title: p.drawn_wish }, '💌 ' + (p.drawn_wish.length > 70 ? p.drawn_wish.slice(0, 70) + '…' : p.drawn_wish)) : null),
         el('td', { class: 'when hide-sm' }, fmtTime(p.spun_at)),
         el('td', { style: 'white-space:nowrap' },
           el('button', { title: `${p.name} can spin again; ${p.drawn_name} goes back on the wheel`,
@@ -1100,9 +908,10 @@
     const pairs = pairList().map((p, i) => ({
       '#': i + 1, 'Team': p.team_name, 'Secret Santa (Emp ID)': p.emp_id, 'Secret Santa (Name)': p.name,
       'Gives a gift to (Emp ID)': p.drawn_emp_id, 'Gives a gift to (Name)': p.drawn_name,
-      "Receiver's wish list": p.drawn_wish || '', 'Spun at': when(p.spun_at) }));
+      "Receiver's wish list": p.drawn_wish || '', 'Gift received': giftOf(p.team_id, p.drawn_emp_id) ? 'Yes' : 'Pending', 'Spun at': when(p.spun_at) }));
     const all = people.map(p => ({
       'Team': p.team_name, 'Emp ID': p.emp_id, 'Name': p.name, 'Wish list': p.wishlist || '',
+      'Gift received': !p.drawn_by_emp_id ? 'No Secret Santa yet' : p.gift_received ? 'Yes' : 'Pending',
       'Status': !p.has_spun ? 'Not spun yet' : p.seconds_left > 0 ? 'Viewing result' : 'Done, login closed',
       'Drew (Emp ID)': p.drawn_emp_id || '', 'Drew (Name)': p.drawn_name || '',
       'Drawn by (Emp ID)': p.drawn_by_emp_id || '', 'Drawn by (Name)': p.drawn_by_name || '', 'Spun at': when(p.spun_at) }));
@@ -1111,8 +920,12 @@
       ws['!cols'] = widths.map(w => ({ wch: w })); return ws;
     };
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet(pairs, [5, 18, 20, 28, 22, 28, 60, 20]), 'Pairs');
-    XLSX.utils.book_append_sheet(wb, sheet(all, [18, 14, 28, 60, 20, 16, 28, 18, 28, 20]), 'All participants');
+    XLSX.utils.book_append_sheet(wb, sheet(pairs, [5, 18, 20, 28, 22, 28, 60, 14, 20]), 'Pairs');
+    const pend = people.filter(p => p.drawn_by_emp_id && !p.gift_received).map(p => ({
+      'Team': p.team_name, 'Waiting for gift (Emp ID)': p.emp_id, 'Waiting for gift (Name)': p.name,
+      'Secret Santa (Emp ID)': p.drawn_by_emp_id, 'Secret Santa (Name)': p.drawn_by_name }));
+    XLSX.utils.book_append_sheet(wb, sheet(pend, [18, 22, 28, 20, 28]), 'Pending gifts');
+    XLSX.utils.book_append_sheet(wb, sheet(all, [18, 14, 28, 60, 18, 20, 16, 28, 18, 28, 20]), 'All participants');
     const label = (curTeam ? teamName(curTeam) : 'All teams').replace(/[^\p{L}\p{N} _.-]/gu, '');
     XLSX.writeFile(wb, `Secret Santa pairs - ${label} - ${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
@@ -1179,6 +992,77 @@
       toast(`Saved ${r.saved} participants (${r.added} new to this team) 🎄` + (r.skipped.length ? ` · Skipped ${r.skipped.length} already in 2 other teams: ${r.skipped.slice(0, 8).join(', ')}${r.skipped.length > 8 ? '…' : ''}` : ''));
     } catch (err) { toast(err.message); }
     busy(e.target, false);
+  };
+
+  // ----- Gifts: tick who has received their gift; list who's still waiting -----
+  const giftOf = (team_id, emp_id) => { const r = people.find(x => x.team_id === team_id && x.emp_id === emp_id); return !!(r && r.gift_received); };
+  const giftSel = new Set();
+  let giftFilter = 'pending';
+  const giftState = p => !p.drawn_by_emp_id ? 'nosanta' : p.gift_received ? 'received' : 'pending';
+  function renderGifts() {
+    const allView = isSuper() && !curTeam;
+    const counts = { received: 0, pending: 0, nosanta: 0 };
+    people.forEach(p => counts[giftState(p)]++);
+    $('gReceived').textContent = counts.received; $('gPending').textContent = counts.pending; $('gNoSanta').textContent = counts.nosanta;
+    $('giftBadge').textContent = counts.pending; $('giftBadge').style.display = counts.pending ? '' : 'none';
+    const q = $('giftSearch').value.trim().toLowerCase();
+    const rows = people.filter(p => (giftFilter === 'all' || giftState(p) === giftFilter) &&
+      (!q || [p.name, p.emp_id, p.drawn_by_name, p.drawn_by_emp_id].some(v => v && String(v).toLowerCase().includes(q))));
+    for (const k of [...giftSel]) if (!rows.some(p => key(p) === k)) giftSel.delete(k);
+    const body = $('giftBody'); body.innerHTML = '';
+    if (!rows.length) body.append(el('tr', {}, el('td', { colSpan: 6, class: 'muted' },
+      giftFilter === 'pending' ? (counts.pending ? 'No matches.' : 'No pending gifts 🎉') : 'Nobody here.')));
+    rows.forEach(p => {
+      const st = giftState(p), k = key(p);
+      const box = el('input', { type: 'checkbox', checked: giftSel.has(k), disabled: st === 'nosanta' });
+      box.onchange = () => { box.checked ? giftSel.add(k) : giftSel.delete(k); paintGiftSel(rows); };
+      const toggle = st === 'nosanta'
+        ? el('span', { class: 'pill c' }, 'Not drawn yet')
+        : el('button', { class: 'gtoggle' + (p.gift_received ? ' on' : ''), title: p.gift_received ? 'Click to mark as pending' : 'Click to mark as received',
+            onclick: async ev => { ev.currentTarget.disabled = true; await setGift([p], !p.gift_received); } },
+            el('span', { class: 'box' }, p.gift_received ? '✓' : ''), p.gift_received ? 'Received' : 'Pending');
+      body.append(el('tr', { class: giftSel.has(k) ? 'sel' : '' },
+        el('td', {}, box),
+        cell(p.name, p.emp_id),
+        allView ? cell(p.team_name) : null,
+        p.drawn_by_emp_id ? cell(p.drawn_by_name, p.drawn_by_emp_id) : el('td', { class: 'muted' }, '—'),
+        el('td', {}, toggle),
+        el('td', { class: 'when hide-sm' }, p.gift_received ? `${fmtTime(p.gift_received_at)}${p.gift_marked_by ? ' · ' + p.gift_marked_by : ''}` : '')));
+    });
+    paintGiftSel(rows);
+  }
+  function paintGiftSel(rows) {
+    const n = giftSel.size, eligible = rows.filter(p => giftState(p) !== 'nosanta').length;
+    $('giftSelCount').textContent = n ? `${n} selected` : '';
+    $('giftMarkSel').disabled = $('giftUnmarkSel').disabled = !n;
+    $('giftSelAll').checked = n > 0 && n === eligible; $('giftSelAll').indeterminate = n > 0 && n < eligible;
+  }
+  async function setGift(rows, received) {
+    try {
+      await rpc('admin_set_gift', { p_token: A.token, p_received: received, p_items: rows.map(p => ({ emp_id: p.emp_id, team_id: p.team_id })) });
+      await refresh(true);
+      toast(received ? `🎁 Marked ${rows.length > 1 ? rows.length + ' gifts' : rows[0].name + "'s gift"} as received` : `Marked ${rows.length > 1 ? rows.length + ' people' : rows[0].name} as pending`);
+    } catch (e) { toast(e.message); renderGifts(); }
+  }
+  const selectedGiftRows = () => people.filter(p => giftSel.has(key(p)));
+  $('giftMarkSel').onclick = async () => { const r = selectedGiftRows(); giftSel.clear(); await setGift(r, true); };
+  $('giftUnmarkSel').onclick = async () => { const r = selectedGiftRows(); giftSel.clear(); await setGift(r, false); };
+  $('giftSelAll').onchange = () => {
+    giftSel.clear();
+    if ($('giftSelAll').checked) people.filter(p => (giftFilter === 'all' || giftState(p) === giftFilter) && giftState(p) !== 'nosanta').forEach(p => giftSel.add(key(p)));
+    renderGifts();
+  };
+  $('giftSearch').oninput = renderGifts;
+  $('giftFilter').querySelectorAll('button').forEach(b => b.onclick = () => {
+    giftFilter = b.dataset.f; giftSel.clear();
+    $('giftFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    renderGifts();
+  });
+  $('giftCopy').onclick = () => {
+    const pend = people.filter(p => giftState(p) === 'pending');
+    if (!pend.length) return toast('No pending gifts 🎉');
+    const allView = isSuper() && !curTeam;
+    copy('Gifts still pending:\n' + pend.map((p, i) => `${i + 1}. ${allView ? '[' + p.team_name + '] ' : ''}${p.name} (${p.emp_id}) is waiting for a gift from ${p.drawn_by_name} (${p.drawn_by_emp_id})`).join('\n'));
   };
 
   // Undo every spin in the current team (e.g. after a mock run)
@@ -1338,31 +1222,28 @@
 
   /* ---------- Snow, confetti, render loop ---------- */
   const bg = $('snowbg'), bctx = bg.getContext('2d'), fx = $('fx'), fctx = fx.getContext('2d');
-  let flakes = [], bits = [];
+  let flakes = [], bits = [], fxDirty = false;
   function sizeFx() {
     [bg, fx].forEach(c => { c.width = innerWidth; c.height = innerHeight; });
     flakes = Array.from({ length: Math.round(innerWidth / 12) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 2.6 + .6, v: Math.random() * .6 + .3, w: Math.random() * TAU }));
   }
-  const GZ_BITS = ['✨', '🎁', '🔥', '💅', '🫶', '😭', '💖', '🪩', '⚡', '🎉'];
   function confetti() {
-    const cols = GZ() ? ['#c6ff3d', '#ff4fd8', '#3be8ff', '#7b5cff', '#ffffff'] : ['#c8102e', '#0f6b3e', '#f2c14e', '#ffffff', '#ff7aa8'];
+    const cols = ['#c8102e', '#0f6b3e', '#f2c14e', '#ffffff', '#ff7aa8'];
     for (let i = 0; i < 220; i++) {
       const L = i % 2 === 0;
       bits.push({ x: L ? 0 : innerWidth, y: innerHeight * .65, vx: (L ? 1 : -1) * (Math.random() * 12 + 4), vy: -(Math.random() * 16 + 8),
         s: Math.random() * 8 + 5, a: Math.random() * TAU, va: (Math.random() - .5) * .4, c: cols[i % 5],
-        ch: GZ() ? (Math.random() < .45 ? GZ_BITS[i % GZ_BITS.length] : null) : (Math.random() < .15 ? '⭐' : null) });
+        ch: Math.random() < .15 ? '⭐' : null });
     }
   }
   function loop(now) {
     bctx.clearRect(0, 0, bg.width, bg.height); bctx.fillStyle = 'rgba(255,255,255,.85)';
-    const gz = GZ(), gzc = ['rgba(198,255,61,.7)', 'rgba(255,79,216,.7)', 'rgba(59,232,255,.7)', 'rgba(255,255,255,.6)'];
-    flakes.forEach((f, k) => {
-      f.y += gz ? f.v * .5 : f.v; f.w += .01; f.x += Math.sin(f.w) * .4;
+    for (const f of flakes) {
+      f.y += f.v; f.w += .01; f.x += Math.sin(f.w) * .4;
       if (f.y > bg.height) { f.y = -5; f.x = Math.random() * bg.width; }
-      if (gz) bctx.fillStyle = gzc[k % 4];
-      bctx.beginPath(); bctx.arc(f.x, f.y, gz ? f.r * .6 : f.r, 0, TAU); bctx.fill();
-    });
-    fctx.clearRect(0, 0, fx.width, fx.height);
+      bctx.beginPath(); bctx.arc(f.x, f.y, f.r, 0, TAU); bctx.fill();
+    }
+    if (bits.length || fxDirty) { fctx.clearRect(0, 0, fx.width, fx.height); fxDirty = bits.length > 0; }
     for (const b of bits) {
       b.vy += .35; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.a += b.va;
       fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.a); fctx.fillStyle = b.c;
@@ -1370,11 +1251,11 @@
       fctx.restore();
     }
     bits = bits.filter(b => b.y < fx.height + 40);
-    drawWheel(now); drawReel(now);
+    drawWheel(now);
     requestAnimationFrame(loop);
   }
   addEventListener('resize', () => { sizeFx(); if ($('empView').classList.contains('on')) sizeWheel(); });
-  sizeFx(); applyStyle(); requestAnimationFrame(loop);
+  sizeFx(); requestAnimationFrame(loop);
   document.fonts?.ready.then(() => buildWheel());
 })();
 </script>
